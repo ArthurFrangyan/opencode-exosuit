@@ -24,13 +24,15 @@ Never run a script you have not read: [install.ps1](install.ps1) is short, and `
 
 Then start `opencode`, type `/exosuit` and choose **Set up this PC**. You see every change first. It makes a backup and never overwrites what you set yourself.
 
+> **Do this before your first question.** A new OpenCode starts with a free **online** model, so your chat would leave your PC. The setup changes that to your local model. The name of the current model is always shown below the input field.
+
 Later, **Choose a setting** in the same menu shows what others use, for example for your model or your card. Nothing fits? **Change values** has sliders for context, temperature and thinking, and `s` saves them as your own setting, which you can [share](CONTRIBUTING.md). **Variants** explains the variants of your model and lets you add, change and delete them.
 
 **What "Set up this PC" changes**, only where you have nothing of your own yet:
 
 | Where | What |
 |---|---|
-| `opencode.json` | Ollama as a provider, tested values for your models, when long chats are shortened, how long a result may be, what needs a question first |
+| `opencode.json` | Ollama as a provider, tested values for your models, which model new chats start with, when long chats are shortened, how long a result may be, what needs a question first |
 | OpenCode's folder | `agents/build.md`, `agents/plan.md` and `commands/remember.md` |
 | `~/.opencode-exosuit` | our own files: your choices, notes of your chats, a notebook, backups |
 | Ollama | a small entry for each context size, for example `qwen3.5:4b-32k`. It uses the same model file, so it takes no extra space |

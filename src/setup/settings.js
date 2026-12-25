@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from "node:util"
 import { extras, setSize } from "../context-size/settings.js"
 import { backup, FOLDER, HOME, NOTEBOOK, PACKAGE, readJson, SETTINGS, writeJson } from "../home.js"
 import { installed, OLLAMA } from "../ollama.js"
-import { bestFor, card, clean, foreign, measured, OWN as SHELF, recommend, settings } from "../settings.js"
+import { bestFor, card, clean, foreign, measured, OWN as SHELF, recommend, settings, TESTED } from "../settings.js"
 import { short } from "./form.js"
 import { fill, STARTERS, starters } from "./variants.js"
 
@@ -54,6 +54,13 @@ export async function plan() {
       list[setting.model] = { ...values, limit: { context: CAREFUL * 1024, output: limit?.output ?? 4096 } }
     } else for (const [key, value] of Object.entries(values)) if (key !== "name") fill(list[setting.model], key, value, `${values.name ?? setting.model}: ${key}`)
   }
+  // Without this, OpenCode starts with the first model of its list, and that is an online one.
+  const [first] = known.toSorted((a, b) => b.fits - a.fits || TESTED.indexOf(a.setting.tested) - TESTED.indexOf(b.setting.tested))
+  if (settings.model !== undefined) kept.push("The model for new chats")
+  else if (first) {
+    settings.model = `ollama/${first.setting.model}`
+    changes.push(`New chats start with ${first.setting.opencode?.name ?? first.setting.model} on this PC, not with an online model`)
+  }
   fill(settings, "compaction", COMPACTION, "Long chats are shortened later")
   fill(settings, "tool_output", OUTPUT, "Long results are cut, so they do not fill the chat")
   if (!settings.permissions) fill(settings, "permissions", PERMISSIONS, "Reading is free, changes and commands ask first")
@@ -90,7 +97,10 @@ export async function apply({ settings, sizes, files }) {
       await setSize(id, k)
     } catch (error) {
       const now = readJson(SETTINGS) // a half finished model goes out again, so the next "Set up this PC" finishes it
-      for (const [other] of sizes.slice(i)) delete now.providers.ollama.models[other]
+      for (const [other] of sizes.slice(i)) {
+        delete now.providers.ollama.models[other]
+        if (now.model === `ollama/${other}`) delete now.model
+      }
       writeJson(SETTINGS, now)
       throw error
     }

@@ -32,6 +32,7 @@ One step at a time, from top to bottom. A step is done when it was tried on a re
 
 ## 4. Later
 
+- [ ] Start with the model that was used last. Now it is always the one from "Set up this PC", or the one in `opencode.json`
 - [ ] Stop thinking after about 2,000 tokens (18 instead of 3 of 18 hard questions right)
 - [ ] Guard against loops: the same file was read 25 times
 - [ ] Sort the settings by the memory of the graphics card, also for AMD, Intel and Mac

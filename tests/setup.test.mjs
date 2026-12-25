@@ -52,3 +52,20 @@ test("a setup that stops in the middle can be finished later", async () => {
   assert.match(read().providers.ollama.models["qwen3.5:4b"].modelID, /^qwen3\.5:4b-\d+k$/)
   fake.close()
 })
+
+test("new chats start with the local model, not with an online one", async () => {
+  const fake = await ollama(["phi4-mini:latest", "gemma4:e4b", "qwen3.5:4b"])
+  const start = async (more) => {
+    project(folder, { "opencode/opencode.json": JSON.stringify({ providers: { ollama: { settings: { baseURL: fake.url } } }, ...more }) })
+    const wanted = await plan()
+    await apply(wanted)
+    return [read().model, wanted]
+  }
+  const [model, { changes }] = await start()
+  assert.equal(model, "ollama/qwen3.5:4b", "the best tested one")
+  assert.ok(changes.some((c) => /on this PC, not with an online model/.test(c)))
+  const [own, { kept }] = await start({ model: "somebody/else" })
+  assert.equal(own, "somebody/else")
+  assert.ok(kept.includes("The model for new chats"))
+  fake.close()
+})
