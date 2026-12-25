@@ -1,0 +1,38 @@
+# Tries install.ps1 on an empty Windows PC, with a very small model. Only runs when the installer changes, or by hand.
+name: install
+on:
+  workflow_dispatch:
+  push:
+    paths: [install.ps1, .github/workflows/install.yml]
+  pull_request:
+    paths: [install.ps1, .github/workflows/install.yml]
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Nothing is here yet
+        shell: powershell
+        run: |
+          foreach ($name in "ollama", "opencode") { if (Get-Command $name -ErrorAction SilentlyContinue) { throw "$name is here already, so this would test nothing" } }
+      - name: Install
+        shell: powershell
+        run: |
+          # The package comes from this version of the files, not from the published one.
+          $here = "git+file:///" + ($pwd.Path -replace "\\", "/")
+          (Get-Content install.ps1 -Raw) -replace 'github:[\w-]+/opencode-exosuit', $here | Set-Content try.ps1
+          "y" | powershell -NoProfile -ExecutionPolicy Bypass -File try.ps1 -ModelFolder "$env:RUNNER_TEMP\models" -Model "qwen3:0.6b"
+          if ($LASTEXITCODE) { throw "The installer stopped with $LASTEXITCODE" }
+      - name: Everything is here now
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
+          ollama list
+          opencode --version
+          if (-not (Get-ChildItem "$env:RUNNER_TEMP\models" -Recurse -File)) { throw "The model is not in the chosen folder" }
+          $settings = "$env:USERPROFILE\.config\opencode"
+          Get-ChildItem $settings -Recurse -File | ForEach-Object FullName
+          if (-not (Select-String -Path "$settings\*.json*" -Pattern "opencode-exosuit" -Quiet)) { throw "The plugin is not in the settings of OpenCode" }

@@ -4,7 +4,7 @@
   "description": "OpenCode plugins and setup for small local LLMs. Makes models like Qwen 3.5 4B on Ollama more useful on a 6 GB GPU: session memory, context window control, search before answering, permission levels, and a switch for online services.",
   "keywords": ["opencode", "opencode-plugin", "ollama", "qwen", "local-llm", "small-language-models", "context-engineering", "agent-harness"],
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/OWNER/opencode-exosuit.git" },
+  "repository": { "type": "git", "url": "git+https://github.com/ArthurFrangyan/opencode-exosuit.git" },
   "type": "module",
   "exports": { ".": "./src/server.js", "./tui": "./src/tui.tsx" },
   "files": ["src", "settings", "setup-files"],

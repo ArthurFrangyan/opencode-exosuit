@@ -11,13 +11,13 @@ The model stays small. What changes is everything around it, like a suit that ma
 **OpenCode and Ollama are already there:**
 
 ```
-opencode plugin add github:OWNER/opencode-exosuit
+opencode plugin add github:ArthurFrangyan/opencode-exosuit
 ```
 
 **New Windows PC:** this installs what is missing (Ollama, the model, OpenCode) and asks before it starts.
 
 ```powershell
-irm https://raw.githubusercontent.com/OWNER/opencode-exosuit/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/ArthurFrangyan/opencode-exosuit/main/install.ps1 | iex
 ```
 
 Never run a script you have not read: [install.ps1](install.ps1) is short, and `.\install.ps1 -DryRun` only shows what it would do.

@@ -3,7 +3,7 @@
 # It installs only what is missing, and asks before it starts.
 param([switch]$DryRun, [string]$ModelFolder, [string]$Model = "qwen3.5:4b")
 $ErrorActionPreference = "Stop"
-$Package = "github:OWNER/opencode-exosuit"
+$Package = "github:ArthurFrangyan/opencode-exosuit"
 $OldestOllama = [version]"0.40.0" # older ones refused to load newer models (error 412)
 
 function Test-Program($name) { [bool](Get-Command $name -ErrorAction SilentlyContinue) }

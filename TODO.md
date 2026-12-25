@@ -25,7 +25,7 @@ One step at a time, from top to bottom. A step is done when it was tried on a re
 
 ## 3. Before the first upload
 
-- [ ] Replace `OWNER` with the GitHub name
+- [x] Replace `OWNER` with the GitHub name
 - [x] README: what `/exosuit` changes
 - [ ] Try `install.ps1` on a PC where nothing is installed
 - [ ] Look for private words once more
