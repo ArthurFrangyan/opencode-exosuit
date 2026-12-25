@@ -41,15 +41,17 @@ export function opencode(directory) {
   return { ctx, tools, run }
 }
 
-// Ollama with a few installed models. `calls` shows what was asked.
-export async function ollama(models) {
+// Ollama with a few installed models. `calls` shows what was asked. `say(url, body)` can give another answer, or a number for an error.
+export async function ollama(models, say = () => undefined) {
   const calls = []
   const server = http.createServer((request, answer) => {
     let body = ""
     request.on("data", (d) => (body += d))
     request.on("end", () => {
       calls.push([request.url, body && JSON.parse(body)])
-      answer.end(JSON.stringify(request.url === "/api/tags" ? { models: models.map((name) => ({ name })) } : { status: "success" }))
+      const own = say(request.url, body && JSON.parse(body))
+      if (typeof own === "number") answer.statusCode = own
+      answer.end(JSON.stringify(own ?? (request.url === "/api/tags" ? { models: models.map((name) => ({ name })) } : { status: "success" })))
     })
   })
   await new Promise((done) => server.listen(0, "127.0.0.1", done))

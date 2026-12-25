@@ -3,6 +3,7 @@
 //   favorites   settings you marked with ctrl+f
 //   name        your name or nickname, for settings you make
 //   memory      GB of your graphics card, only needed if it is not recognized
+//   before      what /online switched off, so it can come back
 //   parts       true or false for each part
 import path from "node:path"
 import { HOME, readJson, writeJson } from "./home.js"

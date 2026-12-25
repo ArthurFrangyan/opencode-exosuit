@@ -6,12 +6,12 @@ import { config, PARTS, saveConfig } from "../config.js"
 import { PACKAGE, readJson } from "../home.js"
 import { measure } from "../measure.js"
 import { about, address, installed } from "../ollama.js"
-import { bestFor, card, settings } from "../settings.js"
+import { bestFor, card, settings, usual } from "../settings.js"
 import { contextLine, temperatureLine, thinkingLine } from "../values/lines.js"
 import { Values } from "../values/screen.tsx"
 import { arrange, FEW } from "./choose.js"
 import { ask, newName, numberFrom, short } from "./form.js"
-import { apply, models, plan, save, start, taken, origin, use as use_, work } from "./settings.js"
+import { apply, choices, models, plan, save, start, taken, origin, use as use_, work } from "./settings.js"
 import { add, read, remove, share } from "./share.js"
 import { exists, explain, removeVariant, saveVariant, variants, variantValues } from "./variants.js"
 
@@ -109,7 +109,7 @@ export default {
       })
       if (!setting) return
       const { opencode: values, ...one } = setting
-      const about = [`${one.model}, ${one.context}k context, ${explain(values)}`, `Made by ${one.by} on: ${one.card}, ${one.memory} GB`, one.notes, values.variants && `Variants: ${values.variants.map((v) => v.id).join(", ")}`]
+      const about = [`${one.model}, ${one.context}k context, ${explain(values)}`, `Made by ${one.by} on: ${one.card ? `${one.card}, ` : ""}${one.memory ? `${one.memory} GB` : "no graphics card"}`, one.notes, values.variants && `Variants: ${values.variants.map((v) => v.id).join(", ")}`]
       if (!(await context.ui.dialog.confirm({ title: `Add "${one.name}"?`, message: about.filter(Boolean).join("\n"), label: { confirm: "Add" } }))) return
       const name = taken(one.name) ? await ask(context, { title: `You already have a "${one.name}". Another name?`, value: newName(taken)(one.name).value }, newName(taken)) : one.name
       if (!name) return
@@ -143,7 +143,7 @@ export default {
     }
     // The sliders for the working setting. "s" keeps the values as an own setting.
     const values = async () => {
-      const model = await pick("For which model?", await installed())
+      const model = await pick("For which model?", await choices())
       if (!model) return
       const [now, can] = [start(model), await about(model)]
       const from = origin(model, now)?.setting
@@ -166,10 +166,13 @@ export default {
           await work(model, v)
           return toast(`"${from.name}" has the new values, and they are in use.`)
         }
-        const name = await ask(context, { title: "Name of your setting", placeholder: "for example: Fast on a laptop" }, newName(taken))
-        const by = name && (config().name ?? (await ask(context, { title: "Your name or nickname (asked only once)" }, newName(() => false))))
+        const by = config().name ?? (await ask(context, { title: "Your name, best the one from GitHub (asked only once)" }, newName(() => false)))
         const memory = by && (here.known ? here.memory : (config().memory ?? (await ask(context, { title: "GB of your graphics card, 0 if you have none" }, numberFrom(0, 1024)))))
         if (memory === undefined || !by) return toast("Not saved.", "info")
+        const free = usual({ model, memory })
+        const empty = taken(free) ? newName(taken)(free).value : free
+        const name = await ask(context, { title: "A name for it, if you want one", placeholder: `Enter takes: ${empty}`, empty }, newName(taken))
+        if (!name) return toast("Not saved.", "info")
         const { setting } = save({ ...now, ...v, name, by, memory })
         await use_(setting)
         toast(`"${name}" is saved and in use. To share it: /exosuit, Choose a setting, ctrl+e`, "success", 20000)
@@ -207,7 +210,7 @@ export default {
     }
 
     const run = async () => {
-      const id = await select("Which model should be measured?", (await installed()).map((name) => ({ title: name, value: name })))
+      const id = await select("Which model should be measured?", (await choices()).map((name) => ({ title: name, value: name })))
       if (!id) return
       await measure(address(), id, { tell: (text) => toast(`${text} Please do not use the AI now.`, "info", 60000) })
       toast("Done. /context uses the new numbers now. New settings take them along.", "success", 20000)

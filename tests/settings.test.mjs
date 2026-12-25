@@ -6,7 +6,7 @@ import { home, ollama, project } from "./fake.mjs"
 
 const folder = home()
 const file = path.join(folder, "opencode", "opencode.json")
-const { origin, save, start, taken, use, work } = await import("../src/setup/settings.js")
+const { choices, origin, save, start, taken, use, work } = await import("../src/setup/settings.js")
 const { newName } = await import("../src/setup/form.js")
 const { exists, explain, removeVariant, saveVariant, variants, variantValues } = await import("../src/setup/variants.js")
 const { clean, settings } = await import("../src/settings.js")
@@ -120,5 +120,20 @@ test("changed values are used, and the saved setting stays as it was", async () 
   const before = fake.calls.filter(([url]) => url === "/api/create").length
   await work(model, { context: 20, temperature: 0.7, thinking: "none" })
   assert.equal(fake.calls.filter(([url]) => url === "/api/create").length, before, "the same context does not load the model again")
+  fake.close()
+})
+
+test("a chosen setting replaces the values of the last one, but not what only the user can write", async () => {
+  const fake = await ollama(["qwen3.5:4b"])
+  write({ providers: { ollama: { settings: { baseURL: fake.url }, models: { "qwen3.5:4b": { body: { temperature: 0.2, presence_penalty: 1.5, seed: 7 }, settings: { reasoningEffort: "none" }, limit: { context: 8192, output: 1000 } } } } } })
+  await use({ id: "x", model: "qwen3.5:4b", context: 16, opencode: {} })
+  const model = read().providers.ollama.models["qwen3.5:4b"]
+  assert.deepEqual([model.body, model.settings], [{ seed: 7 }, undefined])
+  fake.close()
+})
+test("the small entries for a context size are not offered as models", async () => {
+  const fake = await ollama(["qwen3.5:4b", "qwen3.5:4b-32k", "other:7b"])
+  write({ providers: { ollama: { settings: { baseURL: fake.url }, models: { "qwen3.5:4b": { modelID: "qwen3.5:4b-32k" }, "qwen3.5:4b-32k": { disabled: true } } } } })
+  assert.deepEqual(await choices(), ["qwen3.5:4b", "other:7b"])
   fake.close()
 })

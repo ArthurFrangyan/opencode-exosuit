@@ -5,7 +5,7 @@ import test from "node:test"
 import { home, ollama, project } from "./fake.mjs"
 
 const folder = home()
-const { add, read, remove, share } = await import("../src/setup/share.js")
+const { add, fileName, read, remove, share } = await import("../src/setup/share.js")
 const { save, taken, use } = await import("../src/setup/settings.js")
 const { settings } = await import("../src/settings.js")
 const good = { name: "Fast answers", by: "Somebody", model: "qwen3.5:4b", card: "Some card", memory: 8, context: 24, tested: "a little", notes: "", opencode: { name: "Qwen", body: { temperature: 0.3 }, limit: { output: 4096 } } }
@@ -29,6 +29,8 @@ test("a broken or strange setting says what is wrong", () => {
     [JSON.stringify({ ...good, name: "a\u001b[2Jb" }), /"name"/],
     [JSON.stringify({ ...good, model: "x && y" }), /"model"/],
     [JSON.stringify({ ...good, context: 5000 }), /"context"/],
+    [JSON.stringify({ ...good, context: "32" }), /"context"/],
+    [JSON.stringify({ ...good, memory: "6" }), /"memory"/],
     [JSON.stringify({ ...good, opencode: { body: { temperature: 9 } } }), /temperature/],
     [JSON.stringify({ ...good, opencode: { variants: "x" } }), /variant/],
     ["[]", /There is no file/],
@@ -66,4 +68,14 @@ test("values that Ollama would ignore go into the entry of the model", async () 
   assert.deepEqual(created()[1], { num_ctx: 24576, top_k: 20, repeat_penalty: 1.05 })
   assert.equal(JSON.parse(readFileSync(path.join(folder, "opencode", "opencode.json"), "utf8")).providers.ollama.models["qwen3.5:4b"].limit.context, 24576)
   fake.close()
+})
+
+test("name and exact card may be missing, the person, the model and the memory may not", () => {
+  const { name, card, ...short } = good
+  const one = read(JSON.stringify(short))
+  assert.equal(one.name, "qwen3.5:4b, 8 GB")
+  assert.equal(fileName(short), "somebody-qwen3-5-4b-8-gb.json")
+  add(one)
+  assert.ok(mine().some((s) => s.name === "qwen3.5:4b, 8 GB" && s.card === undefined))
+  for (const key of ["by", "model", "memory"]) assert.throws(() => read(JSON.stringify({ ...short, [key]: undefined })), new RegExp(`"${key}"`), key)
 })

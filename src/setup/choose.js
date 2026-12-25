@@ -13,7 +13,7 @@ export function arrange(all, favorites, installed, me) {
     title: `${marked(s) ? "★ " : ""}${s.name}`,
     value: s.id,
     description: [s.model, s.memory && `${s.memory} GB`, ...(missing(s) ? [] : [`${s.context}k`, `by ${s.own && (!me || s.by === me) ? "you" : s.by}`])].filter(Boolean).join(", "),
-    searchText: `${s.model} ${s.opencode?.name ?? ""} ${s.card} ${s.memory}gb ${s.memory} gb ${s.context}k ${s.by}`,
+    searchText: `${s.model} ${s.opencode?.name ?? ""} ${s.card ?? ""} ${s.memory}gb ${s.memory} gb ${s.context}k ${s.by}`,
     footer: missing(s) ? "not downloaded" : undefined,
     category: headings ? (marked(s) ? "Favorites" : "All others") : undefined,
   }))

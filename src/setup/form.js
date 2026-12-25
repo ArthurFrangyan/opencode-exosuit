@@ -1,10 +1,12 @@
 // Questions with a check of the answer.
 
 // Asks until the answer is good. `check` gives the answer back, or { again: why, value: a better suggestion }.
+// A question with `empty` may be skipped with Enter, then that is the answer.
 export async function ask(context, question, check) {
   let next = question
   while (true) {
     const text = (await context.ui.dialog.prompt(next))?.trim()
+    if (text === "" && question.empty !== undefined) return question.empty
     if (!text) return
     const answer = check(text)
     if (answer?.again === undefined) return answer

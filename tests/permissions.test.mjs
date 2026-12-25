@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { chmodSync } from "node:fs"
+import { chmodSync, symlinkSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 import { home, opencode, project } from "./fake.mjs"
@@ -39,6 +39,55 @@ test("what OpenCode leaves out of its question still counts", async () => {
   for (const command of ["export PATH=./bin && ls", "export GIT_EXTERNAL_DIFF=./x && git diff", "cd .. && ls", "cd && ls"]) assert.equal(await effect("read", command), "ask", command)
   assert.equal(await effect("read", 'cat \\"a; rm b\\"', { parts: ['cat \\"a', 'rm b\\"'] }), "ask")
   assert.equal(await effect("read", "ls", { parts: ["ls", "rm b"] }), "ask")
+})
+
+// Everything here was free once, and showed a password or a file outside the project in PowerShell or in Bash.
+test("no way around to a password file or out of the project", async () => {
+  const outside = home()
+  const where = project(path.join(outside, "project"), { ".env": "KEY=1", "prod.env": "KEY=1", "a.md": "a", "src/.env": "KEY=1", "src/b.md": "b", "docs/c.md": "c", "docs/more/d.md": "d" })
+  project(outside, { "x.md": "x" })
+  symlinkSync(outside, path.join(where, "link"), "junction")
+  const asks = [
+    "cat a.md,.env", "cat a.md,../x.md", "cat 'a.md'../x.md", "cat 1,2/../../x.md", // PowerShell sees two files
+    "cat prod.env", "cat *.env", "cat .[e]nv", "cat p*", "cat .e*", "cat PROD.ENV", "cat ENV~1", "cat src/.env.", "cat *",
+    "grep -r KEY src", "grep -r KEY", "grep KEY src/*", "findstr /s KEY *.md", "diff src docs", "diff -r src docs", "grep -d recurse KEY src",
+    "cat .\\env", "cat docs\\/..\\/..\\/x.md", "cat a.md\\ ../x.md",
+    "findstr /d:.. KEY x.md", "findstr /f:x KEY", "findstr /g:x a.md", "grep -f x a.md", "grep -eKEY ../x.md", "wc --files0-from=x",
+    "dir env:", "gc env:PATH", "gci HKCU:/Software", "cat C:x.md",
+    "cat link/x.md", "cat link/../x.md", "cd link && ls", "ls link", "cat ~/x.md", "cat docs/../../x.md",
+    "ls | cat", "gci -Recurse | sls KEY", "dir | gc -Tail 5", "dir /s -Recurse", "tail -f a.md", "gc -Wait a.md",
+  ]
+  for (const command of asks) assert.equal(await effect("read", command, { where, parts: [] }), "ask", command)
+  const free = ["cat a.md", "cat ./a.md", "cat docs/c.md", "cat docs\\c.md", "ls docs", "ls *.md", "ls -la", "dir /b", "grep -rn KEY docs", "grep -n x docs/*.md", "cat docs/*.md", "findstr /s /i KEY docs\\*.md", 'findstr /c:"two words" a.md', "ls && cat a.md", "ls | head -3", "cat a.md | grep -A 3 '\\bx'", "gc a.md -Tail 5", 'grep -n "../x" a.md', "diff a.md docs/c.md", "wc -l a.md docs/c.md"]
+  for (const command of free) assert.equal(await effect("read", command, { where, parts: [] }), "allow", command)
+})
+test("a password file inside Git asks, and says why", async () => {
+  const where = repository("with-secret")
+  project(where, { "config/.env": "KEY=1" })
+  assert.equal(await effect("read", "git log -p", { where }), "allow", "not in Git yet")
+  git(where, "add", "-f", "config/.env")
+  const answer = await decide("read", "git diff", { where })
+  assert.equal(answer.effect, "ask")
+  assert.match(answer.message, /password file/)
+})
+test("versions of Git are no paths", async () => {
+  const where = repository("versions")
+  for (const command of ["git show HEAD~1:a.txt", "git diff HEAD~2 -- a.txt", "git log main..feature --oneline", 'git log --format="%h %s"', "git blame -L1,5 a.txt"]) assert.equal(await effect("read", command, { where }), "allow", command)
+  for (const command of ["git show HEAD:.env", "git diff ../x", "git show HEAD:../x", "git diff --no-index a b", "git branch new"]) assert.equal(await effect("read", command, { where }), "ask", command)
+})
+test("nothing is free in cmd.exe", async () => {
+  project(folder, { "opencode/opencode.json": JSON.stringify({ shell: "cmd" }) })
+  assert.equal(await effect("read", "ls"), "ask")
+  project(folder, { "opencode/opencode.json": "{}" })
+  assert.equal(await effect("read", "ls"), "allow")
+})
+test("what is denied stays denied", async () => {
+  const { ctx, run } = opencode(folder)
+  await plugin.setup(ctx)
+  for (const level of ["ask", "read", "all"]) {
+    setLevel(level)
+    assert.equal((await run("permission.evaluate", { action: "shell", resources: ["ls"], effect: "deny" })).effect, "deny")
+  }
 })
 test("'ask everything' asks before reading too", async () => assert.equal(await effect("ask", "ls"), "ask"))
 test("'allow everything' allows", async () => assert.equal(await effect("all", "rm notes.md"), "allow"))

@@ -19,12 +19,15 @@ export function card() {
   return { known: false, name: "unknown card", memory: config().memory ?? 0 }
 }
 
+// The name of a setting that got none from its author.
+export const usual = ({ model, memory }) => `${model}, ${memory ? `${memory} GB` : "no graphics card"}`
+
 function load(folder, own) {
   if (!existsSync(folder)) return []
   return readdirSync(folder).filter((f) => f.endsWith(".json")).flatMap((f) => {
     try {
       const one = readJson(path.join(folder, f))
-      return one.name && one.model && one.context ? [{ ...one, id: (own ? "my/" : "") + f.slice(0, -5), own }] : []
+      return one.model && one.context ? [{ ...one, name: one.name || usual(one), id: (own ? "my/" : "") + f.slice(0, -5), own }] : []
     } catch {
       return [] // one broken file must not hide all the others
     }
@@ -37,6 +40,9 @@ const NUMBERS = ["temperature", "top_p", "top_k", "min_p", "presence_penalty", "
 const only = (from, keys, type) => Object.fromEntries(keys.filter((k) => typeof from?.[k] === type).map((k) => [k, from[k]]))
 const filled = (value) => Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined && (typeof v !== "object" || Array.isArray(v) || Object.keys(v).length)))
 const how = (from) => ({ settings: only(from.settings, ["reasoningEffort"], "string"), body: only(from.body, NUMBERS, "number") })
+const without = (from, keys) => Object.fromEntries(Object.entries(from ?? {}).filter(([k]) => !keys.includes(k)))
+// The other way round: values of a model that no setting may contain.
+export const foreign = (model) => filled({ settings: without(model.settings, ["reasoningEffort"]), body: without(model.body, NUMBERS) })
 const words = (list) => (Array.isArray(list) ? list.filter((x) => typeof x === "string") : undefined)
 
 export function clean(from = {}) {
@@ -67,16 +73,18 @@ export const tidy = (s) =>
 export function problems(s) {
   const wrong = []
   const text = (x, most) => typeof x === "string" && x.trim() && x.length <= most && !/\p{Cc}/u.test(x) // no signs that move the cursor
-  for (const key of ["name", "by", "model", "card"]) if (!text(s[key], 80)) wrong.push(`"${key}" is missing or looks wrong`)
+  for (const key of ["by", "model"]) if (!text(s[key], 80)) wrong.push(`"${key}" is missing or looks wrong`)
+  for (const key of ["name", "card"]) if (s[key] !== undefined && !text(s[key], 80)) wrong.push(`"${key}" looks wrong. It may be left out`)
   if (text(s.model, 80) && !/^[\w.:/-]+$/.test(s.model)) wrong.push('"model" has to be a name from Ollama')
   if (s.notes && !text(s.notes, 1000)) wrong.push('"notes" is too long or has line breaks')
-  if (!(s.memory >= 0)) wrong.push('"memory" has to be the GB of the card')
-  if (!(s.context >= 1 && s.context <= 1024)) wrong.push('"context" is in thousands of tokens, for example 32')
+  const number = (x, least, most = Infinity) => typeof x === "number" && x >= least && x <= most
+  if (!number(s.memory, 0)) wrong.push('"memory" has to be the GB of the card')
+  if (!number(s.context, 1, 1024)) wrong.push('"context" is in thousands of tokens, for example 32')
   if (!TESTED.includes(s.tested)) wrong.push(`"tested" has to be one of: ${TESTED.join(", ")}`)
   const variants = s.opencode?.variants ?? []
   if (!Array.isArray(variants) || variants.some((v) => !text(v?.id, 40))) return [...wrong, "a variant has no good name"]
-  for (const one of [s.opencode, ...variants]) if (one?.body?.temperature !== undefined && !(one.body.temperature >= 0 && one.body.temperature <= 2)) wrong.push("a temperature has to be from 0 to 2")
-  for (const [k, one] of Object.entries(s.speed ?? {})) if (!/^\d+$/.test(k) || !(one?.read > 0 && one.write > 0) || one.over > one.total) wrong.push(`the speed for "${k}" looks wrong`)
+  for (const one of [s.opencode, ...variants]) if (one?.body?.temperature !== undefined && !number(one.body.temperature, 0, 2)) wrong.push("a temperature has to be from 0 to 2")
+  for (const [k, one] of Object.entries(s.speed ?? {})) if (!/^\d+$/.test(k) || !(number(one?.read, 1) && number(one.write, 1)) || one.over > one.total) wrong.push(`the speed for "${k}" looks wrong`)
   if (s.results && !Array.isArray(s.results)) wrong.push('"results" has to be a list')
   else for (const r of s.results ?? []) if (!/\d/.test(r?.result ?? "")) wrong.push(`a result needs a number: ${r?.tried}`)
   return wrong
@@ -104,7 +112,7 @@ export function numbers(model) {
   const all = settings().filter((s) => s.model === model && s.speed)
   const pick = (test, how) => {
     const s = all.find(test)
-    return s && { sizes: s.speed, card: s.card, how }
+    return s && { sizes: s.speed, card: s.card ?? `a card with ${s.memory} GB`, how }
   }
   const same = (s) => here.memory && s.memory === here.memory
   return pick((s) => same(s) && here.known && s.card === here.name, "same card") ?? pick(same, "same memory") ?? pick((s) => s.id === config().setting, "chosen")

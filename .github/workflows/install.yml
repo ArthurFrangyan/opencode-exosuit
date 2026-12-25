@@ -18,6 +18,14 @@ jobs:
         shell: powershell
         run: |
           foreach ($name in "ollama", "opencode") { if (Get-Command $name -ErrorAction SilentlyContinue) { throw "$name is here already, so this would test nothing" } }
+      - name: Models that are here already stay where they are
+        shell: powershell
+        run: |
+          $env:USERPROFILE = "$env:RUNNER_TEMP\person"
+          [void](New-Item -ItemType Directory -Force "$env:USERPROFILE\.ollama\models\manifests\something")
+          $text = powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -DryRun | Out-String
+          $text
+          if ($text -notmatch "person\\.ollama\\models" -or $text -match "OLLAMA_MODELS") { throw "The installer would move the models" }
       - name: Install
         shell: powershell
         run: |

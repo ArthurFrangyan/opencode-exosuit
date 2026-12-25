@@ -36,6 +36,8 @@ if (-not ($hasOllama -and $hasOpenCode) -and -not (Test-Program winget)) { throw
 # 2. Where do the models go? They are big, and C: is often small.
 $folder = [Environment]::GetEnvironmentVariable("OLLAMA_MODELS", "User")
 if (-not $folder) { $folder = $env:OLLAMA_MODELS }
+$usual = Join-Path $env:USERPROFILE ".ollama\models" # where Ollama puts them if nobody chose a folder
+if (-not $folder -and (Test-Path "$usual\manifests\*")) { $folder = $usual } # with another folder, these models would be gone from Ollama
 $keep = [bool]$folder
 if (-not $folder) {
     $drives = Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Free } | Sort-Object Free -Descending
@@ -49,14 +51,15 @@ if (-not $folder) {
 }
 
 Write-Host "Graphics card:  $card"
-Write-Host "Models go to:   $folder$(if ($keep) { ' (your own setting, it stays)' })"
+Write-Host "Models go to:   $folder$(if ($keep) { ' (in use already, so it stays)' })"
 Write-Host "Ollama:         $(if (-not $hasOllama) { 'will be installed' } elseif ($oldOllama) { 'too old, will be updated' } else { 'is here' })"
 Write-Host "OpenCode:       $(if ($hasOpenCode) { 'is here' } else { 'will be installed' })"
 Write-Host "Model:          $Model (about 3.3 GB, if it is not here yet)`n"
 if (-not $DryRun -and (Read-Host "Go on? (y/n)") -notmatch "^y") { Write-Host "Nothing was changed."; return }
 
 # 3. Settings for Ollama. They have to be there before it starts.
-$wanted = [ordered]@{ OLLAMA_MODELS = $folder; OLLAMA_FLASH_ATTENTION = "1"; OLLAMA_KV_CACHE_TYPE = "q8_0" }
+$wanted = [ordered]@{ OLLAMA_FLASH_ATTENTION = "1"; OLLAMA_KV_CACHE_TYPE = "q8_0" }
+if (-not $keep) { $wanted.OLLAMA_MODELS = $folder }
 $changed = $false
 foreach ($name in $wanted.Keys) {
     if ([Environment]::GetEnvironmentVariable($name, "User") -or (Get-Item "env:$name" -ErrorAction SilentlyContinue)) { continue }

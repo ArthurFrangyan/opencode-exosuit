@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { readFileSync, utimesSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 import { home, opencode } from "./fake.mjs"
@@ -24,4 +24,21 @@ test("after shortening, the task and the notes come back word for word", async (
   assert.match(result.summary, /Paint the north door green, not blue\./)
   assert.match(result.summary, /The paint is in the cellar\./)
   assert.match(readFileSync(path.join(process.env.EXOSUIT_HOME, "chats", "a.md"), "utf8"), /The paint is in the cellar\./)
+})
+
+test("the same file is not opened again and again, but a changed one is", async () => {
+  const file = path.join(folder, "log.txt")
+  const { ctx, run } = opencode(folder)
+  await plugin.setup(ctx)
+  await run("session.prompt", { sessionID: "b", messageID: "1", prompt: { text: "Look at log.txt" } })
+  const open = async () => (await run("tool.execute.after", { sessionID: "b", tool: "read", status: "completed", input: { path: file }, result: { content: "text" } })).result.content
+  const change = (time) => (writeFileSync(file, `${time}`), utimesSync(file, time, time))
+  change(1000)
+  for (const expected of [/^text/, /^text/, /already opened this twice/]) assert.match(await open(), expected)
+  change(2000)
+  assert.match(await open(), /^text/, "the file is new")
+  await open()
+  assert.match(await open(), /already/)
+  await run("session.prompt", { sessionID: "b", messageID: "2", prompt: { text: "Look again" } })
+  assert.match(await open(), /^text/, "the user asked again")
 })

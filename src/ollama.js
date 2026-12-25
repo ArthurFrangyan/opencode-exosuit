@@ -1,4 +1,6 @@
 // What we ask Ollama. All questions go to the address in opencode.json, normally this PC.
+import http from "node:http"
+import https from "node:https"
 import { readJson, SETTINGS } from "./home.js"
 
 export const OLLAMA = { name: "Ollama (this PC)", package: "@ai-sdk/openai-compatible", settings: { baseURL: "http://127.0.0.1:11434/v1", apiKey: "local" } }
@@ -31,3 +33,18 @@ export function levelName(levels, value) {
   if (value === undefined) return "the model's own"
   return levels.find((l) => l.value === value)?.title ?? (value === "none" ? "off" : levels.some((l) => l.title === "on") ? "on" : value)
 }
+
+// A question that may take long. `fetch` gives up after five minutes without an answer, too early for a slow PC.
+export const post = (base, where, body) =>
+  new Promise((done, fail) => {
+    const url = new URL(where, base)
+    const request = (url.protocol === "https:" ? https : http).request(url, { method: "POST", headers: { "Content-Type": "application/json" } }, (answer) => {
+      let text = ""
+      answer.setEncoding("utf8").on("data", (part) => (text += part)).on("error", fail)
+      answer.on("end", () => {
+        if (answer.statusCode === 200) return done(JSON.parse(text))
+        fail(Object.assign(new Error(`Ollama said: ${text.slice(0, 200)}`), { status: answer.statusCode }))
+      })
+    })
+    request.on("error", () => fail(new Error("Ollama is not running, or it stopped."))).end(JSON.stringify(body))
+  })

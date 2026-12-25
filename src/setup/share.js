@@ -5,11 +5,11 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { isDeepStrictEqual } from "node:util"
 import { HOME, readJson, writeJson } from "../home.js"
-import { OWN, problems, tidy } from "../settings.js"
+import { OWN, problems, tidy, usual } from "../settings.js"
 import { short } from "./form.js"
 
 const MOST = 100_000 // letters. A setting has about 2,000
-const fileName = (s) => `${short(s.by)}-${short(s.name)}.json`
+export const fileName = (s) => `${short(s.by)}-${short(s.name ?? usual(s))}.json`
 
 // Takes the text of a setting, also with other text around it, or the place of the file.
 function content(given) {
@@ -32,7 +32,7 @@ export function read(given) {
   }
   const wrong = problems(one)
   if (wrong.length) throw new Error(`This setting cannot be used: ${wrong.join(", ")}.`)
-  return tidy(one)
+  return { name: usual(one), ...tidy(one) }
 }
 
 export function add(setting) {

@@ -10,7 +10,7 @@
 //                       when the AI stops, the point is ticked off, its steps leave the chat and the next point follows
 //   Very long messages  are handed over in parts, word for word
 // It never goes online, and an error here never stops the chat.
-import { readdir, readFile } from "node:fs/promises"
+import { readdir, readFile, stat } from "node:fs/promises"
 import path from "node:path"
 import { fresh, known, list, load, newTurn, save } from "./chat.js"
 import { contents, title } from "./text.js"
@@ -269,6 +269,7 @@ export default {
         const id = event.messageID || event.id || `${Date.now()}`
         if (text && !chat.turns.some((t) => t.id === id)) chat.turns.push(newTurn(id, text))
         Object.assign(chat, { asked: 0, idle: 0 })
+        chat.opened.clear() // the user may want it read again
         const plan = chat.turns.findLast((t) => t.text.length > BIG)?.plan
         if (plan && STOP.test(text)) plan.stopped = true
         if (plan && GO.test(text)) plan.stopped = false
@@ -422,7 +423,8 @@ export default {
           chat.waiting.delete(short)
           if (path.extname(file)) for (const set of [chat.did.opened, chat.did.ever]) set.add(full(file))
           const { offset = 1, limit = 2000 } = event.input
-          const key = `${file}|${offset}|${limit}`
+          const changed = (await stat(full(file)).catch(() => undefined))?.mtimeMs // a changed file may be read again
+          const key = `${file}|${offset}|${limit}|${changed}`
           chat.opened.set(key, (chat.opened.get(key) ?? 0) + 1)
           if (chat.opened.get(key) > 2) return answer("You already opened this twice. Use what you know, or go on with the next step.")
           if (/\.(md|txt)$/i.test(file) && !chat.shown.has(file)) {
@@ -458,6 +460,8 @@ export default {
         }
         chat.worked++
         if (event.tool !== "read") chat.did.other.add(event.tool)
+        // A command may have changed files, so the same search can find something else now.
+        if (event.tool === "shell") for (const key of [...chat.opened.keys()]) if (/^(grep|glob)\[/.test(key)) chat.opened.delete(key)
         if (["grep", "glob"].includes(event.tool)) {
           const key = event.tool + JSON.stringify(Object.entries(event.input ?? {}).sort())
           chat.opened.set(key, (chat.opened.get(key) ?? 0) + 1)

@@ -1,5 +1,5 @@
 // All paths in one place. Nobody has to edit a path anywhere else.
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -28,4 +28,13 @@ export function writeJson(file, value) {
   mkdirSync(path.dirname(file), { recursive: true })
   writeFileSync(`${file}.new`, `${JSON.stringify(value, null, 2)}\n`)
   renameSync(`${file}.new`, file)
+}
+
+// A copy of OpenCode's settings, made before every change.
+export function backup() {
+  if (!existsSync(SETTINGS)) return
+  const file = path.join(HOME, "backups", `opencode_${new Date().toISOString().replace(/[:.]/g, "-")}.json`)
+  mkdirSync(path.dirname(file), { recursive: true })
+  copyFileSync(SETTINGS, file)
+  return file
 }

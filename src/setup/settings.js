@@ -3,14 +3,14 @@
 //   use           a setting the user picked from the list. It replaces the values of this one model
 //   work          values the user changed with the sliders
 //   start, save   the other way round: makes a new setting, in a file that can be shared
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { config, saveConfig } from "../config.js"
 import path from "node:path"
 import { isDeepStrictEqual } from "node:util"
 import { extras, setSize } from "../context-size/settings.js"
-import { FOLDER, HOME, NOTEBOOK, PACKAGE, readJson, SETTINGS, writeJson } from "../home.js"
+import { backup, FOLDER, HOME, NOTEBOOK, PACKAGE, readJson, SETTINGS, writeJson } from "../home.js"
 import { installed, OLLAMA } from "../ollama.js"
-import { bestFor, card, clean, measured, OWN as SHELF, recommend, settings } from "../settings.js"
+import { bestFor, card, clean, foreign, measured, OWN as SHELF, recommend, settings } from "../settings.js"
 import { short } from "./form.js"
 import { fill, STARTERS, starters } from "./variants.js"
 
@@ -76,14 +76,6 @@ export async function plan() {
   return { settings, sizes, files, changes, kept }
 }
 
-function backup() {
-  if (!existsSync(SETTINGS)) return
-  const file = path.join(HOME, "backups", `opencode_${new Date().toISOString().replace(/[:.]/g, "-")}.json`)
-  mkdirSync(path.dirname(file), { recursive: true })
-  copyFileSync(SETTINGS, file)
-  return file
-}
-
 export async function apply({ settings, sizes, files }) {
   const old = backup()
   mkdirSync(HOME, { recursive: true })
@@ -93,7 +85,16 @@ export async function apply({ settings, sizes, files }) {
     writeFileSync(path.join(FOLDER, folder, name), readFileSync(path.join(PACKAGE, "setup-files", name), "utf8").replaceAll("{{NOTEBOOK}}", notebook))
   }
   writeJson(SETTINGS, settings)
-  for (const [id, k] of sizes) await setSize(id, k)
+  for (const [i, [id, k]] of sizes.entries()) {
+    try {
+      await setSize(id, k)
+    } catch (error) {
+      const now = readJson(SETTINGS) // a half finished model goes out again, so the next "Set up this PC" finishes it
+      for (const [other] of sizes.slice(i)) delete now.providers.ollama.models[other]
+      writeJson(SETTINGS, now)
+      throw error
+    }
+  }
   return old
 }
 
@@ -114,10 +115,14 @@ async function write(model, values, context) {
   const list = (file.providers.ollama.models ??= {})
   const before = list[model]
   const { limit, ...wanted } = clean(values)
+  // The values of the last setting go. What no setting can contain was written by the user and stays.
+  const { body, settings: how, ...rest } = before ?? {}
+  const own = foreign({ body, settings: how })
+  for (const [key, one] of Object.entries(own)) wanted[key] = { ...one, ...wanted[key] }
   const variants = mix(model, before?.variants, wanted.variants)
   // The two ready ones come only once. Who deletes them does not get them back
   wanted.variants = variants.length || before?.variants || wanted.variants ? variants : starters(wanted.body?.temperature)
-  list[model] = { ...before, ...wanted, limit: { context: CAREFUL * 1024, output: 4096, ...before?.limit, ...limit } }
+  list[model] = { ...rest, ...wanted, limit: { context: CAREFUL * 1024, output: 4096, ...before?.limit, ...limit } }
   writeJson(SETTINGS, file)
   if (!before?.modelID || before.limit?.context !== context * 1024 || !isDeepStrictEqual(extras(before), extras(list[model]))) await setSize(model, context)
   return wanted.variants.map((v) => v.id).filter((id) => !before?.variants?.some((v) => v.id === id))
@@ -138,6 +143,13 @@ export function origin(model, now) {
   if (!setting) return
   const { body, settings: how } = clean(setting.opencode)
   return { setting, changed: now.context !== setting.context || now.temperature !== body?.temperature || now.thinking !== how?.reasoningEffort }
+}
+
+// The models in Ollama, without the small entries that only stand for a context size.
+export async function choices() {
+  const list = Object.entries(readJson(SETTINGS, {}).providers?.ollama?.models ?? {})
+  const entries = list.flatMap(([id, m]) => [m.disabled && id, m.modelID !== id && m.modelID])
+  return (await installed()).filter((name) => !entries.includes(name))
 }
 
 // The local models that are set up.
@@ -172,7 +184,7 @@ export function save({ name, by, model, memory, context, opencode, old, ...value
   const id = old ? old.id.slice("my/".length) : `${short(by)}-${short(name)}`
   const file = path.join(SHELF, `${id}.json`)
   const filled = fill(opencode, values)
-  const one = { name, by, model, card: here.name, memory, context, tested: "a little", notes: old?.notes ?? "", opencode: { ...filled, variants: filled.variants ?? starters(filled.body?.temperature) }, ...(speed && { speed }) }
+  const one = { name, by, model, ...(here.known && { card: here.name }), memory, context, tested: "a little", notes: old?.notes ?? "", opencode: { ...filled, variants: filled.variants ?? starters(filled.body?.temperature) }, ...(speed && { speed }) }
   writeJson(file, one)
   saveConfig({ name: by, ...(!here.known && { memory }) })
   return { file, setting: { ...one, id: `my/${id}`, own: true } }

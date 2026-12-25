@@ -40,3 +40,15 @@ test("the biggest size that keeps the speed is recommended", () => {
   assert.equal(recommend({ 16: { write: 54 }, 32: { write: 53 }, 48: { write: 28 } }), 32)
   assert.equal(recommend({ 16: { write: 50 }, 24: { write: 36 } }), 16)
 })
+
+test("a setup that stops in the middle can be finished later", async () => {
+  let broken = true
+  const fake = await ollama(["qwen3.5:4b"], (url) => (url === "/api/create" && broken ? 500 : undefined))
+  project(folder, { "opencode/opencode.json": JSON.stringify({ providers: { ollama: { settings: { baseURL: fake.url } } } }) })
+  await assert.rejects(async () => apply(await plan()), /Ollama said/)
+  assert.deepEqual(read().providers.ollama.models, {})
+  broken = false
+  await apply(await plan())
+  assert.match(read().providers.ollama.models["qwen3.5:4b"].modelID, /^qwen3\.5:4b-\d+k$/)
+  fake.close()
+})

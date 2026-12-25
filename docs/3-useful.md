@@ -33,6 +33,8 @@ What `opencode.json` denies stays denied at every level.
 
 **Why "reading" is checked so closely:** some commands only look harmless. `git show --output=file` writes a file. And a project can name a program in its Git settings, which Git then starts during a simple `git status`. `git clone` does not bring such settings along, but a ZIP file with a `.git` folder does. So the program looks at the complete command and at the project first. If something can start a program, it asks and says why.
 
+It also asks before anything that could show a password file (`.env`, `prod.env` ...) or leave the project, for example through a link. PowerShell and Bash read the same line differently: `cat a.md,.env` is one file in Bash and two in PowerShell. So a command is only free if it is harmless in both. This is a help, not a wall: keep real passwords out of the project if you can.
+
 ## /context
 
 A slider for the context size, with speed and memory of each size. The numbers come from your own measurement, or from somebody with the same card in [settings/](../settings).

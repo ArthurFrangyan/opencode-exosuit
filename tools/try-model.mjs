@@ -3,11 +3,12 @@
 //   --samples facts,tools   only these files         --times 3         ask everything three times
 //   --temperature 0.7       another temperature      --context 16      context in thousands of tokens
 //   --thinking              let the model think
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { appendFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { parseArgs } from "node:util"
 import { HOME } from "../src/home.js"
+import { post } from "../src/ollama.js"
 import { bestFor } from "../src/settings.js"
 import { right } from "./mark.mjs"
 
@@ -35,15 +36,17 @@ function load(name) {
 async function ask({ text, rule, tools }, q) {
   const content = [text, rule, q.ask, tools ? "" : "End with one last line: Answer: <the short answer>"].filter(Boolean).join("\n\n")
   const body = { model, stream: false, options, messages: [{ role: "user", content }], tools }
-  const send = (more) => fetch(new URL("/api/chat", process.env.OLLAMA_URL || "http://127.0.0.1:11434"), { method: "POST", body: JSON.stringify({ ...body, ...more }) })
-  let answer = await send({ think: Boolean(wish.thinking) })
-  if (answer.status === 400 && !wish.thinking) answer = await send({}) // some models do not know the setting "think"
-  if (!answer.ok) throw new Error(`Ollama said: ${(await answer.text()).slice(0, 200)}`)
-  return (await answer.json()).message
+  const send = (more) => post(process.env.OLLAMA_URL || "http://127.0.0.1:11434", "/api/chat", { ...body, ...more })
+  const answer = await send({ think: Boolean(wish.thinking) }).catch((error) => {
+    if (error.status !== 400 || wish.thinking) throw error
+    return send({}) // some models do not know the setting "think"
+  })
+  return answer.message
 }
 
 const table = {}
-const all = []
+const file = path.join(HOME, "answers", `${model.replace(/[^\w.-]/g, "_")}_${new Date().toISOString().replace(/[:.]/g, "-")}.txt`)
+mkdirSync(path.dirname(file), { recursive: true })
 for (const name of wish.samples?.split(",") ?? names("samples").map((f) => f.slice(0, -5))) {
   const sample = load(name)
   const begin = Date.now()
@@ -54,14 +57,11 @@ for (const name of wish.samples?.split(",") ?? names("samples").map((f) => f.sli
     const ok = right(q, message)
     good += ok
     count++
-    all.push(`${ok ? "right" : "WRONG"} | ${name} | ${q.ask}\n  expected: ${q.answer ?? (q.tool.join(" or ") || "no tool")}\n  said: ${(message.tool_calls?.map((c) => `${c.function.name} ${JSON.stringify(c.function.arguments)}`).join(", ") || message.content || "(nothing)").trim().replace(/\n+/g, "\n        ")}\n`)
+    appendFileSync(file, `${ok ? "right" : "WRONG"} | ${name} | ${q.ask}\n  expected: ${q.answer ?? (q.tool.join(" or ") || "no tool")}\n  said: ${(message.tool_calls?.map((c) => `${c.function.name} ${JSON.stringify(c.function.arguments)}`).join(", ") || message.content || "(nothing)").trim().replace(/\n+/g, "\n        ")}\n\n`) // at once, so nothing is lost if it stops
     process.stdout.write(ok ? "." : "x")
   }
   table[name] = { right: `${good} of ${count}`, seconds: Math.round((Date.now() - begin) / 1000) }
 }
-const file = path.join(HOME, "answers", `${model.replace(/[^\w.-]/g, "_")}_${new Date().toISOString().replace(/[:.]/g, "-")}.txt`)
-mkdirSync(path.dirname(file), { recursive: true })
-writeFileSync(file, all.join("\n"))
 console.log()
 console.table(table)
 const tried = [`temperature ${options.temperature ?? "of the model"}`, wish.thinking ? "thinking" : "no thinking", `${wish.context ?? 32}k context`].join(", ")

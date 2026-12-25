@@ -14,13 +14,16 @@ In the same list:
 
 Your own is missing? **Change values** in the same menu, then `s`, saves it.
 
-| In the file | Meaning |
-|---|---|
-| `name`, `by` | the name of the setting, and who made it |
-| `model`, `context` | the model in Ollama, and its context in thousands of tokens |
-| `card`, `memory` | the graphics card and its GB |
-| `tested` | `a lot`, `a little` or `only speed` |
-| `notes` | what it is good for |
-| `opencode` | the values for OpenCode, for example the temperature |
-| `speed` | optional: measured tokens a second for each context size |
-| `results` | optional: what was tried, and what came out |
+| In the file | Meaning | Needed |
+|---|---|---|
+| `by` | who made it, best your GitHub name | yes |
+| `model` | the model in Ollama | yes |
+| `memory` | the GB of the graphics card (VRAM), 0 for none | yes |
+| `context` | its context in thousands of tokens | yes |
+| `tested` | `a lot`, `a little` or `only speed` | yes |
+| `name` | a name for the setting. Without one it is called like `qwen3.5:4b, 6 GB` | no |
+| `card` | the exact graphics card, so the same card gets the best numbers | no |
+| `notes` | what it is good for | no |
+| `opencode` | the values for OpenCode, for example the temperature | no |
+| `speed` | measured tokens a second for each context size | no |
+| `results` | what was tried, and what came out | no |

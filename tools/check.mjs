@@ -4,7 +4,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { isDeepStrictEqual } from "node:util"
 import { clean, problems } from "../src/settings.js"
-import { short } from "../src/setup/form.js"
+import { fileName } from "../src/setup/share.js"
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..")
 const wrong = []
@@ -18,8 +18,7 @@ const read = (folder) => readdirSync(path.join(ROOT, folder)).filter((f) => f.en
 }).filter(([, x]) => x)
 
 for (const [name, s] of read("settings")) {
-  const key = short(s.name ?? "")
-  if (name !== `settings/${short(s.by ?? "")}-${key}.json`) wrong.push(`${name}: the file has to be called ${short(s.by ?? "")}-${key}.json`)
+  if (s.by && name !== `settings/${fileName(s)}`) wrong.push(`${name}: the file has to be called ${fileName(s)}`)
   wrong.push(...problems(s).map((problem) => `${name}: ${problem}`))
   if (!isDeepStrictEqual(clean(s.opencode), s.opencode)) wrong.push(`${name}: "opencode" has something in it that is not used. Allowed is: ${JSON.stringify(clean(s.opencode))}`)
 }
