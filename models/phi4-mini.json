@@ -1,0 +1,11 @@
+{
+  "id": "phi4-mini:latest",
+  "name": "Phi-4 Mini",
+  "license": "MIT",
+  "tested": "only speed",
+  "opencode": {
+    "name": "Phi-4 Mini",
+    "limit": { "context": 16384, "output": 4096 }
+  },
+  "results": []
+}

@@ -1,0 +1,11 @@
+{
+  "name": "opencode-exosuit",
+  "version": "0.1.0",
+  "description": "OpenCode plugins and setup for small local LLMs. Makes models like Qwen 3.5 4B on Ollama more useful on a 6 GB GPU: session memory, context window control, search before answering, permission levels, and a switch for online services.",
+  "keywords": ["opencode", "opencode-plugin", "ollama", "qwen", "local-llm", "small-language-models", "context-engineering", "agent-harness"],
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./src/server.js", "./tui": "./src/tui.tsx" },
+  "files": ["src", "profiles", "models", "setup-files"],
+  "scripts": { "test": "node --test \"tests/*.test.mjs\"", "check": "node tools/check.mjs", "measure": "node tools/measure.mjs", "try": "node tools/try-model.mjs" }
+}

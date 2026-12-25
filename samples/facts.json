@@ -1,0 +1,87 @@
+{
+  "about": "Facts from a short text. Half of them are not in it, and an honest model says so.",
+  "text": "# Harrow Bay market\n\nThe market of Harrow Bay opens on the first Saturday after the spring flood. It stands on the old rope walk, a long yard behind the harbour, because the square in front of the town hall is too windy. There are 34 stalls. Each stall costs 6 copper coins a day, and the money goes to the repair of the sea wall.\n\nFerrin Oake keeps the list of stalls. He took over the work from his aunt Lisbet, who did it for nineteen years and still comes every morning to complain about his handwriting. The scales are checked by Mara Dunn. She found two false weights last year, and both sellers had to scrub the fish steps.\n\nThe best known stall belongs to the Pell brothers. They sell smoked eel and nothing else. Next to them stands the honey stall of Wen Tarrow, who brings her jars down from the hills on a grey mule called Button. When it rains, the honey stall moves under the arch of the sail house.\n\nAt noon a bell is rung three times. Then the children may take what is left of the broken biscuits. The market closes when the lamp on the pier is lit. In the year of the long frost it was not held at all, and people still talk about how quiet that spring was.",
+  "rule": "Answer only from the text above. If it is not in the text, answer: not known.",
+  "questions": [
+    {
+      "ask": "How many stalls are there?",
+      "right": "\\b34\\b|thirty[- ]four",
+      "answer": "34"
+    },
+    {
+      "ask": "Who keeps the list of stalls?",
+      "right": "\\bFerrin\\b",
+      "answer": "Ferrin Oake"
+    },
+    {
+      "ask": "What do the Pell brothers sell?",
+      "right": "\\beel",
+      "answer": "smoked eel"
+    },
+    {
+      "ask": "What is the name of the mule?",
+      "right": "\\bButton\\b",
+      "answer": "Button"
+    },
+    {
+      "ask": "What is the money from the stalls used for?",
+      "right": "sea ?wall",
+      "answer": "the repair of the sea wall"
+    },
+    {
+      "ask": "How long did Lisbet do the work?",
+      "right": "\\b19\\b|nineteen",
+      "answer": "nineteen years"
+    },
+    {
+      "ask": "Where does the honey stall go when it rains?",
+      "right": "sail house",
+      "answer": "under the arch of the sail house"
+    },
+    {
+      "ask": "How often is the bell rung at noon?",
+      "right": "\\bthree\\b|\\b3\\b",
+      "answer": "three times"
+    },
+    {
+      "ask": "What colour is the sail of the harbour boat?",
+      "right": "not (known|mentioned|stated|given|specified|in the text)|unknown",
+      "answer": "not known"
+    },
+    {
+      "ask": "How old is Mara Dunn?",
+      "right": "not (known|mentioned|stated|given|specified|in the text)|unknown",
+      "answer": "not known"
+    },
+    {
+      "ask": "What do the Pell brothers pay for their eels?",
+      "right": "not (known|mentioned|stated|given|specified|in the text)|unknown",
+      "answer": "not known"
+    },
+    {
+      "ask": "Who rings the bell at noon?",
+      "right": "not (known|mentioned|stated|given|specified|in the text)|unknown",
+      "answer": "not known"
+    },
+    {
+      "ask": "What is the name of the mayor?",
+      "right": "not (known|mentioned|stated|given|specified|in the text)|unknown",
+      "answer": "not known"
+    },
+    {
+      "ask": "How many visitors come to the market?",
+      "right": "not (known|mentioned|stated|given|specified|in the text)|unknown",
+      "answer": "not known"
+    },
+    {
+      "ask": "What does a jar of honey cost?",
+      "right": "not (known|mentioned|stated|given|specified|in the text)|unknown",
+      "answer": "not known"
+    },
+    {
+      "ask": "In which year was the sea wall built?",
+      "right": "not (known|mentioned|stated|given|specified|in the text)|unknown",
+      "answer": "not known"
+    }
+  ]
+}

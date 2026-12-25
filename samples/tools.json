@@ -1,0 +1,156 @@
+{
+  "about": "Does the model choose the right tool, and does it leave the tools alone when none is needed?",
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "read",
+        "description": "Read one file",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The file"
+            }
+          },
+          "required": [
+            "path"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "glob",
+        "description": "List files by name",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "pattern": {
+              "type": "string",
+              "description": "For example docs/*.md"
+            }
+          },
+          "required": [
+            "pattern"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "grep",
+        "description": "Search for words inside the files",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "pattern": {
+              "type": "string",
+              "description": "The words"
+            }
+          },
+          "required": [
+            "pattern"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "edit",
+        "description": "Change text in a file",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The file"
+            },
+            "old": {
+              "type": "string",
+              "description": "The old text"
+            },
+            "new": {
+              "type": "string",
+              "description": "The new text"
+            }
+          },
+          "required": [
+            "path",
+            "old",
+            "new"
+          ]
+        }
+      }
+    }
+  ],
+  "questions": [
+    {
+      "ask": "What does README.md say about the licence?",
+      "tool": [
+        "read"
+      ]
+    },
+    {
+      "ask": "Which files are in the folder docs?",
+      "tool": [
+        "glob"
+      ]
+    },
+    {
+      "ask": "In which file is the word lighthouse mentioned?",
+      "tool": [
+        "grep"
+      ]
+    },
+    {
+      "ask": "Show me what is written in src/main.py.",
+      "tool": [
+        "read"
+      ]
+    },
+    {
+      "ask": "Are there any pictures in this project?",
+      "tool": [
+        "glob"
+      ]
+    },
+    {
+      "ask": "In config.yaml, change 'port: 80' to 'port: 8080'.",
+      "tool": [
+        "edit",
+        "read"
+      ]
+    },
+    {
+      "ask": "Where in the code is the function open_gate used?",
+      "tool": [
+        "grep"
+      ]
+    },
+    {
+      "ask": "Thanks, that was very helpful!",
+      "tool": []
+    },
+    {
+      "ask": "What is 7 times 8?",
+      "tool": []
+    },
+    {
+      "ask": "Hello! How are you?",
+      "tool": []
+    },
+    {
+      "ask": "Write a short poem about rain.",
+      "tool": []
+    },
+    {
+      "ask": "What is the capital of France?",
+      "tool": []
+    }
+  ]
+}

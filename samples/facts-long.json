@@ -1,0 +1,6 @@
+{
+  "about": "The same questions, but the text is hidden in the middle of a long, boring list. Shows if a model still finds the facts in a long text.",
+  "same": "facts.json",
+  "lines": 700,
+  "questions": []
+}

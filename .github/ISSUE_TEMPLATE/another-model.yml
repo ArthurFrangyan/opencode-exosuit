@@ -1,0 +1,19 @@
+name: Another model
+description: Settings that worked for you, or did not
+title: "Model: "
+labels: [model]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      placeholder: "qwen3.5:9b"
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What did you try, and what came out?
+      description: Please with numbers, for example "temperature 0.2 instead of 0.7, 27 instead of 23 of 32 right"
+    validations:
+      required: true

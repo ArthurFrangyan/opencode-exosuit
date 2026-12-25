@@ -1,0 +1,12 @@
+{
+  "id": "gemma4:e4b",
+  "name": "Gemma 4 E4B",
+  "license": "Apache-2.0",
+  "tested": "only speed",
+  "opencode": {
+    "name": "Gemma 4 E4B",
+    "settings": { "reasoningEffort": "none" },
+    "limit": { "context": 16384, "output": 4096 }
+  },
+  "results": []
+}

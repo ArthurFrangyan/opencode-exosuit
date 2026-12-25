@@ -1,0 +1,65 @@
+{
+  "about": "Hard puzzles. Each one has exactly one answer, worked out by a program that tried everything.",
+  "questions": [
+    {
+      "ask": "Six people work one day each from Monday to Saturday, never two on the same day. Ben works directly the day after Ilka. Orla works later than Tomas. Between the days of Mira and Sten there are exactly two other days. Tomas works neither on Monday nor on Tuesday. Sten works before Orla. Ilka does not work on Wednesday. Mira works later than Ben. Orla does not work on Saturday. Who works on Thursday?",
+      "right": "\\bTomas\\b",
+      "answer": "Tomas"
+    },
+    {
+      "ask": "How many whole numbers from 1 to 1000 can be divided by 3 or by 5, but not by both?",
+      "right": "\\b401\\b",
+      "answer": "401"
+    },
+    {
+      "ask": "You pay exactly 50 coins with pieces worth 5, 10 and 20. You have enough of each. How many different combinations of pieces are possible?",
+      "right": "\\b12\\b",
+      "answer": "12"
+    },
+    {
+      "ask": "Four people must cross a bridge at night with only one lamp. At most two can cross at a time, and somebody must carry the lamp on every crossing. They need 1, 3, 6 and 8 minutes. A pair walks at the speed of the slower one. What is the shortest total time in minutes until all are across?",
+      "right": "\\b18\\b",
+      "answer": "18"
+    },
+    {
+      "ask": "The 1st of March is a Saturday. How many Sundays are there from the 1st of March to the 31st of May, both days included?",
+      "right": "\\b13\\b",
+      "answer": "13"
+    },
+    {
+      "ask": "Six people run a race, with no ties. Ben finishes exactly two places behind Ada. Cleo finishes before Ada. Dov finishes directly behind Ena. Finn is neither first nor last. Ben is not last. Who finishes fourth?",
+      "right": "\\bBen\\b",
+      "answer": "Ben"
+    },
+    {
+      "ask": "A box holds 4 red, 3 blue and 2 green lamps. You take out two lamps without looking and without putting one back. What is the chance that both have the same colour? Give a fraction in lowest terms.",
+      "right": "\\b5\\s*/\\s*18\\b",
+      "answer": "5/18"
+    },
+    {
+      "ask": "At the start the key is in the kitchen, the map in the cellar and the rope in the attic. Then, in this order: 1. Orla takes the key from the kitchen to the attic. 2. Tomas swaps the places of the map and the rope. 3. Ilka carries everything that is in the attic to the harbour. 4. Ben brings the map from the harbour to the kitchen. 5. Orla swaps the places of the key and the rope. 6. Tomas carries everything that is in the cellar to the kitchen. 7. Ilka swaps the places of the rope and the map. 8. Ben carries everything that is in the harbour to the attic. Where is the rope at the end?",
+      "right": "\\bkitchen\\b",
+      "answer": "kitchen"
+    },
+    {
+      "ask": "Mira has 400 coins. She spends 35 percent of them. Then she earns 60 coins. Then she gives a quarter of what she has to Sten. Then she doubles the rest at the market and pays 90 coins for a boat. How many coins does she have now?",
+      "right": "\\b390\\b",
+      "answer": "390"
+    },
+    {
+      "ask": "Take the word LIGHTHOUSEKEEPER. Remove every third letter, so the 3rd, the 6th, the 9th and so on. Write what is left backwards. What do you get?",
+      "right": "\\bRPEKEUOTHIL\\b",
+      "answer": "RPEKEUOTHIL"
+    },
+    {
+      "ask": "Find the three-digit number: its digits add up to 14, the middle digit is the sum of the other two, and when you write the digits in the opposite order the number grows by 297.",
+      "right": "\\b275\\b",
+      "answer": "275"
+    },
+    {
+      "ask": "Orla is twice as old as Ben. Orla, Ben and Tomas are 76 years old together. Five years ago, Tomas was 4 years younger than three times Ben's age then. How old is Tomas now?",
+      "right": "\\b31\\b",
+      "answer": "31"
+    }
+  ]
+}
