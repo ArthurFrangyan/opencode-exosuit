@@ -24,7 +24,7 @@ Never run a script you have not read: [install.ps1](install.ps1) is short, and `
 
 Then start `opencode`, type `/exosuit` and choose **Set up this PC**. You see every change first. It makes a backup and never overwrites what you set yourself.
 
-Later, **Choose a setting** in the same menu shows what others use, for example for your model or your card. Nothing fits? **Change values** has sliders for context, temperature and thinking, and `s` writes a file you can [share](CONTRIBUTING.md). **Variants** explains the variants of your model and lets you add your own.
+Later, **Choose a setting** in the same menu shows what others use, for example for your model or your card. Nothing fits? **Change values** has sliders for context, temperature and thinking, and `s` writes a file you can [share](CONTRIBUTING.md). **Variants** explains the variants of your model and lets you add, change and delete them.
 
 ## Which problems it solves
 

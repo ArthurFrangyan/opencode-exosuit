@@ -12,7 +12,7 @@ import { FOLDER, HOME, NOTEBOOK, PACKAGE, readJson, SETTINGS, writeJson } from "
 import { installed, OLLAMA } from "../ollama.js"
 import { bestFor, card, clean, measured, OWN as SHELF, recommend, settings } from "../settings.js"
 import { short } from "./form.js"
-import { fill } from "./variants.js"
+import { fill, STARTERS, starters } from "./variants.js"
 
 const rule = (effect) => (action, resource = "*") => ({ action, resource, effect })
 const [allow, ask, deny] = ["allow", "ask", "deny"].map(rule)
@@ -99,7 +99,7 @@ export async function apply({ settings, sizes, files }) {
 
 // Variants that came with an earlier shared setting are replaced. Everything else was made by the user and always stays.
 function mix(model, before = [], wanted = []) {
-  const shared = settings().filter((s) => s.model === model && !s.own).flatMap((s) => clean(s.opencode).variants ?? [])
+  const shared = [...STARTERS, ...settings().filter((s) => s.model === model && !s.own).flatMap((s) => clean(s.opencode).variants ?? [])]
   const mine = before.filter((v) => !shared.some((s) => isDeepStrictEqual(s, v)))
   return [...wanted.filter((v) => !mine.some((m) => m.id === v.id)), ...mine]
 }
@@ -115,11 +115,12 @@ async function write(model, values, context) {
   const before = list[model]
   const { limit, ...wanted } = clean(values)
   const variants = mix(model, before?.variants, wanted.variants)
-  wanted.variants = variants.length ? variants : undefined
+  // The two ready ones come only once. Who deletes them does not get them back
+  wanted.variants = variants.length || before?.variants || wanted.variants ? variants : starters(wanted.body?.temperature)
   list[model] = { ...before, ...wanted, limit: { context: CAREFUL * 1024, output: 4096, ...before?.limit, ...limit } }
   writeJson(SETTINGS, file)
   if (!before?.modelID || before.limit?.context !== context * 1024) await setSize(model, context)
-  return variants.map((v) => v.id).filter((id) => !before?.variants?.some((v) => v.id === id))
+  return wanted.variants.map((v) => v.id).filter((id) => !before?.variants?.some((v) => v.id === id))
 }
 
 export async function use(setting) {
@@ -169,7 +170,8 @@ export function save({ name, by, model, memory, context, opencode, ...values }) 
   const speed = measured(model)
   const id = `${short(by)}-${short(name)}`
   const file = path.join(SHELF, `${id}.json`)
-  const one = { name, by, model, card: here.name, memory, context, tested: "a little", notes: "", opencode: fill(opencode, values), ...(speed && { speed }) }
+  const filled = fill(opencode, values)
+  const one = { name, by, model, card: here.name, memory, context, tested: "a little", notes: "", opencode: { ...filled, variants: filled.variants ?? starters(filled.body?.temperature) }, ...(speed && { speed }) }
   writeJson(file, one)
   saveConfig({ name: by, ...(!here.known && { memory }) })
   return { file, setting: { ...one, id: `my/${id}`, own: true } }

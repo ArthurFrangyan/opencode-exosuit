@@ -35,7 +35,7 @@ export const settings = () => [...load(OWN, true), ...load(path.join(PACKAGE, "s
 // Settings come from other people. Only these harmless values are used, so nobody can slip in another server address.
 const NUMBERS = ["temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repeat_penalty"]
 const only = (from, keys, type) => Object.fromEntries(keys.filter((k) => typeof from?.[k] === type).map((k) => [k, from[k]]))
-const filled = (value) => Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined && (typeof v !== "object" || Object.keys(v).length)))
+const filled = (value) => Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined && (typeof v !== "object" || Array.isArray(v) || Object.keys(v).length)))
 const how = (from) => ({ settings: only(from.settings, ["reasoningEffort"], "string"), body: only(from.body, NUMBERS, "number") })
 const words = (list) => (Array.isArray(list) ? list.filter((x) => typeof x === "string") : undefined)
 

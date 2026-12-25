@@ -3,14 +3,14 @@
 import { createSignal, For } from "solid-js"
 import { config, PARTS, saveConfig } from "../config.js"
 import { measure } from "../measure.js"
-import { about, address, installed, levelName } from "../ollama.js"
+import { about, address, installed } from "../ollama.js"
 import { bestFor, card, settings } from "../settings.js"
 import { contextLine, temperatureLine, thinkingLine } from "../values/lines.js"
 import { Values } from "../values/screen.tsx"
 import { arrange, FEW } from "./choose.js"
-import { ask, form, newName, numberFrom } from "./form.js"
+import { ask, newName, numberFrom, short } from "./form.js"
 import { apply, models, plan, save, start, taken, origin, use as use_, work } from "./settings.js"
-import { exists, explain, removeVariant, saveVariant, variants } from "./variants.js"
+import { exists, explain, removeVariant, saveVariant, variants, variantValues } from "./variants.js"
 
 function Changes(props) {
   const theme = props.context.theme
@@ -46,6 +46,8 @@ export default {
       }
     }
 
+    const announce = (news) => (news.length ? ` New variants: ${news.join(", ")}. /exosuit, Variants explains them.` : "")
+
     const setUp = async () => {
       const wanted = await plan()
       if (!wanted.changes.length) return toast("Everything is set up already.")
@@ -80,7 +82,7 @@ export default {
       if (!id) return
       const setting = all.find((s) => s.id === id)
       const news = await use_(setting)
-      toast(`${setting.model} now uses "${setting.name}" with ${setting.context}k context.${news.length ? ` New variants: ${news.join(", ")}. See /exosuit, Variants.` : ""}`)
+      toast(`${setting.model} now uses "${setting.name}" with ${setting.context}k context.${announce(news)}`)
     }
 
     // The model of this chat, if it is a local one. Otherwise the person chooses.
@@ -103,8 +105,8 @@ export default {
       }
       const use = careful(async (v) => {
         context.ui.dialog.clear()
-        await work(model, v)
-        toast("In use from your next message on, also after a restart.")
+        const news = await work(model, v)
+        toast(`In use from your next message on, also after a restart.${announce(news)}`)
       })
       const keep = careful(async (v) => {
         const here = card()
@@ -119,35 +121,33 @@ export default {
       context.ui.dialog.show(() => <Values context={context} title={`Values of ${now.opencode.name ?? model}`} about={named} lines={lines} values={{ context: now.context, temperature: now.temperature, thinking: now.thinking }} use={use} save={keep} />)
     }
 
-    const variant = async (current) => {
-      const model = typeof current === "string" ? current : await pick("Variants of which model?", models())
+    const variant = async (known) => {
+      const model = known ?? (await pick("Variants of which model?", models()))
       if (!model) return
       const { base, list } = variants(model)
       const remove = async (id) => {
         if (id === "default" || id === "+") return
-        if (await context.ui.dialog.confirm({ title: `Delete the variant "${id}"?`, message: explain(list.find((v) => v.id === id)), label: "Delete" })) removeVariant(model, id)
+        if (await context.ui.dialog.confirm({ title: `Delete the variant "${id}"?`, message: explain(list.find((v) => v.id === id), base), label: "Delete" })) removeVariant(model, id)
         return variant(model)
       }
       const id = await context.ui.dialog.select({
         title: `Variants of ${base.name ?? model}`,
         placeholder: "Enter changes one, /variants switches",
-        options: [{ title: "Default", value: "default", description: explain(base, true) }, ...list.map((v) => ({ title: v.id, value: v.id, description: explain(v) })), { title: "+ New variant", value: "+" }],
+        options: [{ title: "Default", value: "default", description: explain(base) }, ...list.map((v) => ({ title: v.id, value: v.id, description: explain(v, base) })), { title: "+ New variant", value: "+" }],
         actions: [{ bind: "ctrl+d", title: "delete", onTrigger: careful(remove) }],
       })
       if (!id) return
-      if (id === "default") return toast('"Default" is your working setting. "Change values" changes it.', "info")
-      const old = list.find((v) => v.id === id)
-      const values = { name: old?.id, temperature: old?.body?.temperature, thinking: old?.settings?.reasoningEffort }
-      const { levels } = await about(model)
-      const done = await form(context, old ? `Variant "${id}"` : "New variant", values, [
-        { key: "name", title: "Name", show: (v) => v.name, ask: (v) => ask(context, { title: "Name of the variant", placeholder: "for example: strict", value: v.name }, newName(exists(model, old?.id))) },
-        { key: "temperature", title: "Temperature", show: (v) => (v.temperature === undefined ? "like Default" : String(v.temperature)), ask: (v) => ask(context, { title: "Temperature: 0 is strict, 1 is creative", value: v.temperature === undefined ? "" : String(v.temperature) }, numberFrom(0, 2)) },
-        { key: "thinking", title: "Thinking", hidden: () => !levels.length, show: (v) => (v.thinking === undefined ? "like Default" : levelName(levels, v.thinking)), ask: (v) => select("Thinking", levels, v.thinking) },
-      ])
-      if (!done) return
-      const { id: name } = saveVariant(model, done, old?.id)
-      toast(`Saved. /variants switches to "${name}".`)
-      return variant(model)
+      if (id === "default") return values()
+      const name = id === "+" ? await ask(context, { title: "Name of the variant", placeholder: "for example: strict" }, newName(exists(model))) : id
+      if (!name) return variant(model)
+      const can = await about(model)
+      const lines = [temperatureLine(can.temperature), ...(can.levels.length ? [thinkingLine(can.levels)] : [])]
+      const keep = careful(async (v) => {
+        saveVariant(model, id === "+" ? short(name) : id, v)
+        context.ui.dialog.clear()
+        toast(`Saved. /variants switches to "${id === "+" ? short(name) : id}".`)
+      })
+      context.ui.dialog.show(() => <Values context={context} title={`Variant "${name}"`} about={() => `Default: ${explain(base)}`} lines={lines} values={variantValues(model, id)} use={keep} verb="save it" />)
     }
 
     const run = async () => {

@@ -8,7 +8,7 @@ const folder = home()
 const file = path.join(folder, "opencode", "opencode.json")
 const { origin, save, start, taken, use, work } = await import("../src/setup/settings.js")
 const { newName } = await import("../src/setup/form.js")
-const { exists, explain, removeVariant, saveVariant, variants } = await import("../src/setup/variants.js")
+const { exists, explain, removeVariant, saveVariant, variants, variantValues } = await import("../src/setup/variants.js")
 const { clean, settings } = await import("../src/settings.js")
 const read = () => JSON.parse(readFileSync(file, "utf8"))
 const write = (value) => project(folder, { "opencode/opencode.json": JSON.stringify(value) })
@@ -43,7 +43,7 @@ test("your own variants stay, the ones of the last setting go", async () => {
   assert.deepEqual(now().map((v) => v.id), ["poem", "strict", "creative"])
   write({ providers: { ollama: { settings: { baseURL: fake.url }, models: { "qwen3.5:4b": { variants: shared.opencode.variants } } } } })
   await use({ ...shared, opencode: {} })
-  assert.equal(now(), undefined)
+  assert.deepEqual(now(), [])
   fake.close()
 })
 
@@ -75,16 +75,36 @@ test("a name can only be used once, and a free one is suggested", () => {
 
 test("variants can be added, changed and deleted", () => {
   const model = "qwen3.5:4b"
-  const other = { id: "theirs", body: { temperature: 0.7, top_k: 5 } }
-  write({ theme: "mine", providers: { ollama: { models: { [model]: { body: { temperature: 0.2 }, settings: { reasoningEffort: "none" }, limit: { context: 8192, output: 100 }, variants: [other] } } } } })
-  assert.deepEqual([explain(variants(model).base, true), explain(other)], ["temperature 0.2, no thinking", "temperature 0.7, top_k 5"])
-  saveVariant(model, { name: "Very strict", temperature: 0 })
-  assert.deepEqual(variants(model).list, [other, { id: "very-strict", body: { temperature: 0 } }])
-  assert.ok(exists(model)("very STRICT") && exists(model)("Default") && !exists(model, "very-strict")("Very strict"))
-  saveVariant(model, { name: "theirs", temperature: 0.4, thinking: "low" }, "theirs")
-  assert.deepEqual(variants(model).list[0], { id: "theirs", settings: { reasoningEffort: "low" }, body: { temperature: 0.4, top_k: 5 } })
+  const theirs = { id: "theirs", body: { temperature: 0.7, top_k: 5 } }
+  write({ theme: "mine", providers: { ollama: { models: { [model]: { body: { temperature: 0.2 }, settings: { reasoningEffort: "none" }, limit: { context: 8192, output: 100 }, variants: [theirs] } } } } })
+  const { base } = variants(model)
+  assert.deepEqual([explain(base), explain(theirs, base), explain({ id: "x", body: { temperature: 0.2 } }, base)], ["temperature 0.2, no thinking", "temperature 0.7, top_k 5", "temperature 0.2 (same as Default)"])
+  assert.deepEqual(variantValues(model, "new"), { temperature: 0.2, thinking: "none" }, "a new one starts like Default")
+  saveVariant(model, "very-strict", { temperature: 0, thinking: "none" })
+  saveVariant(model, "thinking", { temperature: 0.2, thinking: "low" })
+  assert.deepEqual(variants(model).list, [theirs, { id: "very-strict", body: { temperature: 0 } }, { id: "thinking", settings: { reasoningEffort: "low" } }], "only the difference is written")
+  assert.throws(() => saveVariant(model, "nothing", { temperature: 0.2, thinking: "none" }), /same as Default/)
+  assert.ok(["very STRICT", "Very-strict", "Default"].every(exists(model)) && !exists(model)("stricter"))
+  saveVariant(model, "theirs", { temperature: 0.4, thinking: "none" })
+  assert.deepEqual(variants(model).list[0], { id: "theirs", body: { top_k: 5, temperature: 0.4 } })
   removeVariant(model, "theirs")
-  assert.deepEqual([variants(model).list.map((v) => v.id), read().theme], [["very-strict"], "mine"])
+  assert.deepEqual([variants(model).list.map((v) => v.id), read().theme], [["very-strict", "thinking"], "mine"])
+})
+
+test("two ready variants come once, and stay away when they were deleted", async () => {
+  const model = "somebody-elses:7b"
+  const fake = await ollama([model])
+  const ids = () => variants(model).list.map((v) => v.id)
+  write({ providers: { ollama: { settings: { baseURL: fake.url } } } })
+  assert.deepEqual(await work(model, { context: 16, temperature: 0.5 }), ["strict", "creative"])
+  removeVariant(model, "strict")
+  removeVariant(model, "creative")
+  await work(model, { context: 16, temperature: 0.4 })
+  assert.deepEqual(ids(), [])
+  write({ providers: { ollama: { settings: { baseURL: fake.url } } } })
+  await work(model, { context: 16, temperature: 0.2 })
+  assert.deepEqual(ids(), ["creative"], "strict would be the same as Default")
+  fake.close()
 })
 
 test("changed values are used, and the saved setting stays as it was", async () => {

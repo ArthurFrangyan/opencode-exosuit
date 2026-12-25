@@ -1,20 +1,4 @@
-// A small form made of OpenCode's own menus: every line is filled in already if possible, enter changes a line.
-//   fields   [{ key, title, show(values), ask(values), hidden(values) }]. show gives undefined if a needed value is missing
-export async function form(context, title, values, fields) {
-  let current
-  while (true) {
-    const lines = fields.filter((f) => !f.hidden?.(values))
-    const options = lines.map((f) => ({ title: `${f.title}: ${f.show(values) ?? "(needed)"}`, value: f.key }))
-    const picked = await context.ui.dialog.select({ title, placeholder: "Enter changes a line", current, options: [...options, { title: "Save", value: "save" }] })
-    if (!picked) return
-    // "Save" with something missing asks for it right away, instead of complaining
-    const field = lines.find((f) => (picked === "save" ? f.show(values) === undefined : f.key === picked))
-    if (!field) return values
-    const answer = await field.ask(values)
-    if (answer !== undefined) values[field.key] = answer
-    current = picked === "save" || answer === undefined ? picked : (lines[lines.indexOf(field) + 1]?.key ?? "save")
-  }
-}
+// Questions with a check of the answer.
 
 // Asks until the answer is good. `check` gives the answer back, or { again: why, value: a better suggestion }.
 export async function ask(context, question, check) {

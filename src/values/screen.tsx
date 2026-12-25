@@ -72,7 +72,7 @@ export function Values(props) {
       <text marginTop={1} wrapMode="word" fg={theme.text.muted}>
         {`${props.lines.length > 1 ? "↑/↓ line   " : ""}←/→ change${line().read ? "   0-9 type" : ""}${line().best === undefined ? "" : "   r recommended"}`}
       </text>
-      <text wrapMode="word" fg={theme.text.muted}>{`enter use it${props.save ? "   s save as my setting" : ""}   esc cancel`}</text>
+      <text wrapMode="word" fg={theme.text.muted}>{`enter ${props.verb ?? "use it"}${props.save ? "   s save as my setting" : ""}   esc cancel`}</text>
     </box>
   )
 }
