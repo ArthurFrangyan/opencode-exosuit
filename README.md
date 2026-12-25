@@ -86,7 +86,7 @@ npm run try -- qwen3.5:4b
 
 - The plugins themselves never go online. The notes of your chats are normal text files in `~/.opencode-exosuit/chats`.
 - Remove it with `opencode plugin remove`. The backup of your settings is in `~/.opencode-exosuit/backups`.
-- Mac and Linux: the plugins should work, but nobody has tested them yet. `install.ps1` is only for Windows.
+- Mac and Linux: the automatic tests pass there, but nobody has used it on a real one yet. Tell us how it goes! `install.ps1` is only for Windows.
 - Not affiliated with OpenCode, Ollama or Qwen. The models have their own licences.
 - Built with a lot of help from AI assistants.
 
