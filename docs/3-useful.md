@@ -31,6 +31,8 @@ The main idea: **the program does the work, not the prompt.** Telling a small mo
 
 What `opencode.json` denies stays denied at every level.
 
+**Why "reading" is checked so closely:** some commands only look harmless. `git show --output=file` writes a file. And a project can name a program in its Git settings, which Git then starts during a simple `git status`. `git clone` does not bring such settings along, but a ZIP file with a `.git` folder does. So the program looks at the complete command and at the project first. If something can start a program, it asks and says why.
+
 ## /context
 
 A slider for the context size, with speed and memory of each size. The numbers come from your own measurement, or from somebody with the same card in [settings/](../settings).

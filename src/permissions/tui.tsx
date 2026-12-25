@@ -1,4 +1,6 @@
-// Adds the command /permissions with a menu for the three levels.
+/** @jsxImportSource @opentui/solid */
+// Adds the command /permissions with a menu for the three levels, and shows why a harmless-looking command is asked about.
+import { Show } from "solid-js"
 import { level, setLevel } from "./level.js"
 
 const options = [
@@ -7,9 +9,22 @@ const options = [
   { title: "Allow everything", value: "all", description: "Asks nothing until the next start" },
 ]
 
+// OpenCode keeps the reason with its question, but does not show it. So it gets a line above the question.
+function Reason(props) {
+  const reason = () => props.context.data.session.permission.list(props.sessionID)?.[0]?.message
+  return (
+    <Show when={reason()}>
+      <text wrapMode="word" fg={props.context.theme.text.feedback.warning.base}>
+        {reason()}
+      </text>
+    </Show>
+  )
+}
+
 export default {
   id: "permission-levels",
   setup(context) {
+    context.ui.slot({ append: "session.composer.top", render: (props) => <Reason context={context} sessionID={props.sessionID} /> })
     if (level() === "all") setLevel("read") // never stays on by accident
     context.keymap.layer(() => ({
       mode: "global",

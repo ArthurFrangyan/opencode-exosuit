@@ -1,6 +1,7 @@
 // Decides whether a command only looks at the project. Anything unusual counts as "no", then the user is asked.
 import { existsSync } from "node:fs"
 import path from "node:path"
+import { startsNothing } from "./git.js"
 
 const FOLDERS = ["ls", "dir", "pwd", "cd", "get-childitem", "gci", "get-location", "gl"]
 const FILES = ["cat", "type", "head", "tail", "grep", "findstr", "wc", "diff", "get-content", "gc", "select-string", "sls"]
@@ -34,15 +35,18 @@ function words(command) {
 
 const secret = (word) => word.split(/[\\/=:]/).some((name) => /^\.e/i.test(name) && !/^\.env\.example$/i.test(name) && !/^\.editorconfig$/i.test(name))
 
+function resolve(folder, word) {
+  const drive = process.platform === "win32" && word.match(/^\/([a-z])(\/|$)/i) // Git Bash writes C:\ as /c/
+  return path.resolve(folder, drive ? `${drive[1]}:/${word.slice(3)}` : word)
+}
+
 function outside(word, folder) {
   if (/^(~|\\\\|\/\/)/.test(word)) return true
-  const drive = word.match(/^\/([a-z])(\/|$)/i) // Git Bash writes C:\ as /c/
-  const full = path.resolve(folder, drive ? `${drive[1]}:/${word.slice(3)}` : word)
-  const from = path.relative(folder, full)
+  const from = path.relative(folder, resolve(folder, word))
   return from.startsWith("..") || path.isAbsolute(from)
 }
 
-export function onlyLooks(command, folder) {
+function onlyLooks(command, folder) {
   const [first, ...rest] = words(command) ?? []
   const name = first?.toLowerCase()
   if (!name) return false
@@ -62,4 +66,41 @@ export function onlyLooks(command, folder) {
   // Searching everything would also show a password file, if there is one.
   const everything = args.some((a) => /^(-\w*[rR]\w*|--recursive|\/s|\.|\*|\.\*|\.[\\/]\*?)$/.test(a))
   return !(FILES.includes(name) && everything && existsSync(path.join(folder, ".env")))
+}
+
+// Cuts a command line into its steps, at && || | & ; and line ends, but not inside quotes.
+function split(command) {
+  if (/\\['"]/.test(command)) return [] // an escaped quote is easy to misread
+  const steps = [""]
+  let quote
+  for (const c of command) {
+    if (quote ? c === quote : c === "'" || c === '"') quote = quote ? undefined : c
+    if (!quote && /[;|&\r\n]/.test(c)) steps.push("")
+    else steps[steps.length - 1] += c
+  }
+  return steps.map((step) => step.trim()).filter(Boolean)
+}
+
+const inside = (folder, project) => !/^\.\.|^[a-z]:/i.test(path.relative(project, folder))
+
+export const GIT_REASON = "Git can start a program of this project, even while it only reads. Allow it only if you trust where the project comes from."
+
+// The complete command line, for example `cd src && git status`. `parts` is what OpenCode asks about: it leaves out things
+// like "cd" and "export", although they change what the rest does. So every step has to be one that we know.
+// Answers { free } and, if there is something special to say, the reason for asking.
+export async function reading({ command, workdir = "." }, parts, project) {
+  const steps = split(command)
+  if (!steps.length || !parts.every((part) => steps.includes(part.trim()))) return { free: false }
+  const folders = [path.resolve(project, workdir)] // all folders the command may be in, because a "cd" can fail
+  const git = []
+  for (const step of steps) {
+    if (folders.some((folder) => !inside(folder, project) || !onlyLooks(step, folder))) return { free: false }
+    const [name, ...to] = words(step)
+    if (/^cd$/i.test(name)) {
+      if (to.length !== 1 || to[0].startsWith("-")) return { free: false }
+      folders.push(...folders.map((folder) => resolve(folder, to[0])))
+    } else if (/^git$/i.test(name)) git.push(...folders)
+  }
+  for (const folder of new Set(git)) if (!(await startsNothing(folder))) return { free: false, reason: GIT_REASON }
+  return { free: true }
 }

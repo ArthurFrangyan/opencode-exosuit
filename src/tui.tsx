@@ -2,7 +2,7 @@
 import { config } from "./config.js"
 import contextSize from "./context-size/tui.tsx"
 import online from "./online/tui.js"
-import permissions from "./permissions/tui.js"
+import permissions from "./permissions/tui.tsx"
 import sessionNotes from "./session-notes/tui.tsx"
 import setup from "./setup/tui.tsx"
 
