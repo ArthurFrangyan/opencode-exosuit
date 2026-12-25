@@ -1,12 +1,10 @@
-// What the slider shows for each size. The numbers come from the profile of the graphics card.
-import { numbers, recommend } from "../profiles.js"
+// What the slider shows for each size. The numbers come from your own measurement or from a setting made on the same card.
+import { numbers, recommend } from "../settings.js"
 
 const OWN = 3700 // tokens OpenCode needs for its own rules and tools
 const FREE = 6000 // tokens OpenCode keeps free ("compaction.buffer" in opencode.json)
-const UNKNOWN = [16, 24, 32, 48, 64] // below 16k there is almost no room left for the task itself
 const CAREFUL = 16
 
-export const steps = (id) => Object.keys(numbers(id)?.sizes ?? {}).map(Number).sort((a, b) => a - b).concat(numbers(id) ? [] : UNKNOWN)
 export const best = (id) => (numbers(id) ? recommend(numbers(id).sizes) : CAREFUL)
 
 export function why(id) {
@@ -19,10 +17,21 @@ export function why(id) {
   return text + source[from.how]
 }
 
+// For a size nobody has measured: what the sizes next to it do.
+function near(sizes, k) {
+  if (!sizes) return "Not measured on your card. If it gets slow, take a smaller one."
+  const all = Object.keys(sizes).map(Number).sort((a, b) => a - b)
+  const [under, over] = [all.findLast((x) => x < k), all.find((x) => x > k)]
+  const speed = (x) => `${x}k writes ${sizes[x].write}`
+  if (!over) return `Not measured. ${speed(under)} tokens a second, this will be slower.`
+  return `Not measured. ${[under, over].filter(Boolean).map(speed).join(", ")} tokens a second.`
+}
+
 export function facts(id, k) {
   const lines = [`Room for your task: about ${Math.round((k * 1024 - OWN - FREE) / 1000)},000 tokens`]
-  const m = numbers(id)?.sizes[k]
-  if (!m) return lines
+  const sizes = numbers(id)?.sizes
+  const m = sizes?.[k]
+  if (!m) return [...lines, near(sizes, k)]
   if (m.total) lines.push(m.over ? `Memory: ${m.total.toFixed(1)} GB, ${m.over.toFixed(1)} GB too much for the graphics card` : `Memory: ${m.total.toFixed(1)} GB, fits on the graphics card`)
   lines.push(`Writes ${m.write} tokens a second`, `Rereads a full chat in ${Math.round((k * 1024 - FREE) / m.read)} seconds`)
   return lines

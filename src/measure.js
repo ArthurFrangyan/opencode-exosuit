@@ -1,8 +1,8 @@
 // Measures how fast a model reads and writes at each context size, and how much memory it needs.
-// The result has the same form as the files in profiles/, so it can be shared with others.
+// The result has the same form as "speed" in the files in settings/, so /exosuit can put it into a setting you share.
 import os from "node:os"
 import { readJson, writeJson } from "./home.js"
-import { card, MINE } from "./profiles.js"
+import { card, MINE } from "./settings.js"
 
 export const SIZES = [16, 24, 32, 48, 64]
 const round = (n, digits = 0) => Number(n.toFixed(digits))
@@ -32,7 +32,7 @@ export async function measure(base, id, { sizes = SIZES, tell = () => {} } = {})
   const before = readJson(MINE, {})
   const { name, memory } = card()
   // Only facts about the hardware. No user name, no path, nothing about your files.
-  const result = { card: name, memory, system: `${{ win32: "Windows", darwin: "macOS", linux: "Linux" }[process.platform] ?? process.platform}, ${Math.round(os.totalmem() / 1024 ** 3)} GB RAM`, ollama: version, date: new Date().toISOString().slice(0, 10), notes: before.notes ?? "", models: { ...before.models, [id]: found } }
+  const result = { card: name, memory, system: `${{ win32: "Windows", darwin: "macOS", linux: "Linux" }[process.platform] ?? process.platform}, ${Math.round(os.totalmem() / 1024 ** 3)} GB RAM`, ollama: version, date: new Date().toISOString().slice(0, 10), models: { ...before.models, [id]: found } }
   writeJson(MINE, result)
   return found
 }

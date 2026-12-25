@@ -2,6 +2,9 @@
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { isDeepStrictEqual } from "node:util"
+import { clean, TESTED } from "../src/settings.js"
+import { short } from "../src/setup/form.js"
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..")
 const wrong = []
@@ -15,23 +18,17 @@ const read = (folder) => readdirSync(path.join(ROOT, folder)).filter((f) => f.en
   }
 }).filter(([, x]) => x)
 
-for (const [name, p] of read("profiles")) {
-  for (const key of ["card", "system", "ollama", "date"]) if (typeof p[key] !== "string" || !p[key]) wrong.push(`${name}: "${key}" is missing`)
-  if (!number(p.memory)) wrong.push(`${name}: "memory" has to be the GB of the card`)
-  if (!Object.keys(p.models ?? {}).length) wrong.push(`${name}: no model`)
-  for (const [id, sizes] of Object.entries(p.models ?? {})) for (const [k, s] of Object.entries(sizes)) {
-    if (!/^\d+$/.test(k)) wrong.push(`${name}: ${id}: "${k}" has to be a size like "32"`)
-    if (!(s.read > 0 && s.write > 0)) wrong.push(`${name}: ${id}, ${k}k: "read" and "write" are needed`)
-    if (s.over > s.total) wrong.push(`${name}: ${id}, ${k}k: "over" is bigger than "total"`)
-  }
+for (const [name, s] of read("settings")) {
+  const key = short(s.name ?? "")
+  if (name !== `settings/${short(s.by ?? "")}-${key}.json`) wrong.push(`${name}: the file has to be called ${short(s.by ?? "")}-${key}.json`)
+  for (const key of ["name", "by", "model", "card"]) if (typeof s[key] !== "string" || !s[key]) wrong.push(`${name}: "${key}" is missing`)
+  if (!number(s.memory)) wrong.push(`${name}: "memory" has to be the GB of the card`)
+  if (!(s.context >= 1 && s.context <= 1024)) wrong.push(`${name}: "context" is in thousands of tokens, for example 32`)
+  if (!TESTED.includes(s.tested)) wrong.push(`${name}: "tested" has to be one of: ${TESTED.join(", ")}`)
+  if (!isDeepStrictEqual(clean(s.opencode), s.opencode)) wrong.push(`${name}: "opencode" has something in it that is not used. Allowed is: ${JSON.stringify(clean(s.opencode))}`)
+  for (const [k, one] of Object.entries(s.speed ?? {})) if (!/^\d+$/.test(k) || !(one.read > 0 && one.write > 0) || one.over > one.total) wrong.push(`${name}: the speed for "${k}" looks wrong`)
+  for (const r of s.results ?? []) if (!/\d/.test(r.result ?? "")) wrong.push(`${name}: a result needs a number: ${r.tried}`)
 }
-for (const [name, m] of read("models")) {
-  for (const key of ["id", "name", "license"]) if (!m[key]) wrong.push(`${name}: "${key}" is missing`)
-  if (!["only speed", "a little", "a lot"].includes(m.tested)) wrong.push(`${name}: "tested" has to be "only speed", "a little" or "a lot"`)
-  if (!m.opencode?.limit?.context) wrong.push(`${name}: "opencode.limit.context" is missing`)
-  for (const r of m.results ?? []) if (!/\d/.test(r.result ?? "")) wrong.push(`${name}: a result needs a number: ${r.tried}`)
-}
-
 for (const [name, s] of read("samples")) {
   if (!s.about) wrong.push(`${name}: "about" is missing`)
   for (const q of s.questions ?? []) {

@@ -1,0 +1,20 @@
+{
+  "name": "Gemma for 6 GB",
+  "by": "exosuit",
+  "model": "gemma4:e4b",
+  "card": "NVIDIA GeForce RTX 2060",
+  "memory": 6,
+  "context": 32,
+  "tested": "only speed",
+  "notes": "Does not fit completely on the card, but still writes 30 tokens a second.",
+  "opencode": {
+    "name": "Gemma 4 E4B",
+    "settings": { "reasoningEffort": "none" },
+    "limit": { "output": 4096 }
+  },
+  "speed": {
+    "16": { "read": 992, "write": 35 },
+    "32": { "read": 923, "write": 30 },
+    "48": { "read": 892, "write": 22 }
+  }
+}

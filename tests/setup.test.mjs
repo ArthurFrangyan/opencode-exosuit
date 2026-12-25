@@ -7,7 +7,7 @@ import { home, ollama, project } from "./fake.mjs"
 const folder = home()
 const file = path.join(folder, "opencode", "opencode.json")
 const { apply, plan } = await import("../src/setup/settings.js")
-const { recommend } = await import("../src/profiles.js")
+const { recommend } = await import("../src/settings.js")
 const read = () => JSON.parse(readFileSync(file, "utf8"))
 
 test("the setup never overwrites what someone chose", async () => {

@@ -1,6 +1,9 @@
 // The user's choices, in one small file: ~/.opencode-exosuit/exosuit.json. The menu /exosuit changes the same file.
-//   profile   "auto", or the name of a file in profiles/ without ".json", or "my-card" for your own measurement
-//   parts     true or false for each part
+//   setting     the setting you chose last
+//   favorites   settings you marked with ctrl+f
+//   name        your name or nickname, for settings you make
+//   memory      GB of your graphics card, only needed if it is not recognized
+//   parts       true or false for each part
 import path from "node:path"
 import { HOME, readJson, writeJson } from "./home.js"
 
@@ -19,7 +22,7 @@ export function config() {
   try {
     saved = readJson(FILE, {})
   } catch {} // a broken file must not stop OpenCode
-  return { profile: saved.profile ?? "auto", parts: { ...Object.fromEntries(Object.keys(PARTS).map((name) => [name, true])), ...saved.parts } }
+  return { ...saved, favorites: Array.isArray(saved.favorites) ? saved.favorites : [], parts: { ...Object.fromEntries(Object.keys(PARTS).map((name) => [name, true])), ...saved.parts } }
 }
 
 export const saveConfig = (change) => writeJson(FILE, { ...config(), ...change })

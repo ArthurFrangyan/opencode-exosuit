@@ -1,0 +1,44 @@
+{
+  "name": "Careful worker",
+  "by": "exosuit",
+  "model": "qwen3.5:4b",
+  "card": "NVIDIA GeForce RTX 2060",
+  "memory": 6,
+  "context": 32,
+  "tested": "a lot",
+  "notes": "For reading files and changing them step by step. No thinking, so answers come in seconds.",
+  "opencode": {
+    "name": "Qwen 3.5 4B",
+    "settings": { "reasoningEffort": "none" },
+    "body": { "temperature": 0.2, "top_p": 0.8, "top_k": 20, "presence_penalty": 1.5 },
+    "capabilities": {
+      "tools": true,
+      "input": ["text", "image"],
+      "output": ["text"]
+    },
+    "limit": { "output": 4096 },
+    "variants": [
+      {
+        "id": "creative",
+        "body": { "temperature": 0.7 }
+      },
+      {
+        "id": "thinking",
+        "settings": { "reasoningEffort": "low" }
+      }
+    ]
+  },
+  "speed": {
+    "16": { "total": 3.1, "over": 0, "read": 1418, "write": 54 },
+    "24": { "total": 3.3, "over": 0, "read": 1404, "write": 54 },
+    "32": { "total": 3.5, "over": 0, "read": 1410, "write": 54 },
+    "48": { "total": 4.5, "over": 1.0, "read": 1244, "write": 28 },
+    "64": { "total": 5.0, "over": 1.5, "read": 1155, "write": 20 }
+  },
+  "results": [
+    { "tried": "temperature 0.7, then 0.2", "result": "23 of 32, then 27 of 32 answers correct" },
+    { "tried": "thinking without a limit, 18 hard questions", "result": "3 of 18 right, mostly no answer at all" },
+    { "tried": "no thinking, 36 hard questions", "result": "31 of 36 right" },
+    { "tried": "samples/ once, temperature 0.2, no thinking, 32k context", "result": "facts 16 of 16, facts-long 16 of 16, tools 12 of 12, puzzles 10 of 12" }
+  ]
+}

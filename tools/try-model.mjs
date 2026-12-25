@@ -8,6 +8,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { parseArgs } from "node:util"
 import { HOME } from "../src/home.js"
+import { bestFor } from "../src/settings.js"
 import { right } from "./mark.mjs"
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -18,7 +19,7 @@ const { values: wish, positionals } = parseArgs({ allowPositionals: true, option
 const model = positionals[0]
 if (!model) throw new Error("Which model? For example: node tools/try-model.mjs qwen3.5:4b")
 
-const known = names("models").map((f) => json("models", f)).find((m) => m.id === model)?.opencode.body ?? {}
+const known = bestFor(model)?.setting.opencode?.body ?? {} // the values of the setting that fits this PC best
 const options = { ...known, num_ctx: Number(wish.context ?? 32) * 1024, num_predict: 4096 }
 if (wish.temperature !== undefined) options.temperature = Number(wish.temperature)
 
@@ -64,4 +65,4 @@ writeFileSync(file, all.join("\n"))
 console.log()
 console.table(table)
 const tried = [`temperature ${options.temperature ?? "of the model"}`, wish.thinking ? "thinking" : "no thinking", `${wish.context ?? 32}k context`].join(", ")
-console.log(`For the file in models/:\n${JSON.stringify({ tried, result: Object.entries(table).map(([n, t]) => `${n} ${t.right}`).join(", ") })}\n\nPlease read the answers before you share the numbers: ${file}`)
+console.log(`For "results" in your setting:\n${JSON.stringify({ tried, result: Object.entries(table).map(([n, t]) => `${n} ${t.right}`).join(", ") })}\n\nPlease read the answers before you share the numbers: ${file}`)

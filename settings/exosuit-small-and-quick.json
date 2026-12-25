@@ -1,0 +1,19 @@
+{
+  "name": "Small and quick",
+  "by": "exosuit",
+  "model": "phi4-mini:latest",
+  "card": "NVIDIA GeForce RTX 2060",
+  "memory": 6,
+  "context": 16,
+  "tested": "only speed",
+  "notes": "Good for short chats. Weak with files.",
+  "opencode": {
+    "name": "Phi-4 Mini",
+    "limit": { "output": 4096 }
+  },
+  "speed": {
+    "16": { "total": 3.5, "over": 0, "read": 1540, "write": 50 },
+    "24": { "total": 4.6, "over": 0.7, "read": 1448, "write": 36 },
+    "32": { "total": 5.3, "over": 1.3, "read": 1355, "write": 22 }
+  }
+}
