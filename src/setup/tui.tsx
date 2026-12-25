@@ -1,7 +1,9 @@
 /** @jsxImportSource @opentui/solid */
 // Adds the command /exosuit: choose or create a setting, variants, set up this PC, measure the card, switch parts on and off.
+import path from "node:path"
 import { createSignal, For } from "solid-js"
 import { config, PARTS, saveConfig } from "../config.js"
+import { PACKAGE, readJson } from "../home.js"
 import { measure } from "../measure.js"
 import { about, address, installed } from "../ollama.js"
 import { bestFor, card, settings } from "../settings.js"
@@ -10,6 +12,7 @@ import { Values } from "../values/screen.tsx"
 import { arrange, FEW } from "./choose.js"
 import { ask, newName, numberFrom, short } from "./form.js"
 import { apply, models, plan, save, start, taken, origin, use as use_, work } from "./settings.js"
+import { add, read, remove, share } from "./share.js"
 import { exists, explain, removeVariant, saveVariant, variants, variantValues } from "./variants.js"
 
 function Changes(props) {
@@ -67,22 +70,68 @@ export default {
         setFavorites(favorites().includes(id) ? favorites().filter((x) => x !== id) : [...favorites(), id])
         saveConfig({ favorites: favorites() })
       }
-      const id = await context.ui.dialog.select({
+      const chosen = context.ui.dialog.select({
         title: "Choose a setting",
         placeholder: "Type a model, a card, 6gb, a name ...",
         current: config().setting,
         get options() {
-          return arrange(all, favorites(), here)
+          return arrange(all, favorites(), here, config().name)
         },
         actions: [
-          { bind: "ctrl+n", title: "new setting", selection: "none", onTrigger: careful(values) },
+          { bind: "ctrl+n", title: "new", selection: "none", onTrigger: careful(values) },
+          { bind: "ctrl+o", title: "import", selection: "none", onTrigger: careful(bring) },
+          ...(all.some((s) => s.own) ? [{ bind: "ctrl+e", title: "share", onTrigger: careful((id) => give(own(id))) }, { bind: "ctrl+d", title: "delete", onTrigger: careful((id) => drop(own(id))) }] : []),
           ...(all.length > FEW ? [{ bind: "ctrl+f", title: (o) => (favorites().includes(o?.value) ? "unfavorite" : "favorite"), onTrigger: mark }] : []),
         ],
       })
+      context.ui.dialog.set({ size: "large" }) // so the keys at the bottom fit into one line
+      const id = await chosen
       if (!id) return
       const setting = all.find((s) => s.id === id)
       const news = await use_(setting)
       toast(`${setting.model} now uses "${setting.name}" with ${setting.context}k context.${announce(news)}`)
+    }
+
+    const own = (id) => {
+      const setting = settings().find((s) => s.id === id)
+      if (!setting?.own) throw new Error("This one came with the package. Only your own settings can be shared or deleted.")
+      return setting
+    }
+
+    // A setting from somebody else. It is shown first, and it is only used when the person chooses it in the list.
+    const bring = async () => {
+      const setting = await ask(context, { title: "Add a setting", placeholder: "Paste its text, or where the file is" }, (text) => {
+        try {
+          return read(text)
+        } catch (error) {
+          return { again: error.message }
+        }
+      })
+      if (!setting) return
+      const { opencode: values, ...one } = setting
+      const about = [`${one.model}, ${one.context}k context, ${explain(values)}`, `Made by ${one.by} on: ${one.card}, ${one.memory} GB`, one.notes, values.variants && `Variants: ${values.variants.map((v) => v.id).join(", ")}`]
+      if (!(await context.ui.dialog.confirm({ title: `Add "${one.name}"?`, message: about.filter(Boolean).join("\n"), label: { confirm: "Add" } }))) return
+      const name = taken(one.name) ? await ask(context, { title: `You already have a "${one.name}". Another name?`, value: newName(taken)(one.name).value }, newName(taken)) : one.name
+      if (!name) return
+      add({ ...setting, name })
+      toast(`"${name}" is in your list now. Choose it to use it.`)
+      return choose()
+    }
+
+    const give = async (setting) => {
+      const notes = await context.ui.dialog.prompt({ title: "What is it good for? Others will read this", placeholder: "for example: fast answers on an old laptop", value: setting.notes })
+      if (notes === undefined) return choose()
+      const file = share(setting, notes.trim())
+      const page = readJson(path.join(PACKAGE, "package.json")).repository.url.replace(/^git\+|\.git$/g, "")
+      await context.ui.dialog.alert({
+        title: `"${setting.name}" is ready to share`,
+        message: `The file: ${file}\n\nOnly the name, the model, your card and the values are in it.\n\nTo share it with everyone, open this page and paste the file there:\n${page}/issues/new/choose\n\nOr put it into the folder "settings" and open a pull request.`,
+      })
+    }
+
+    const drop = async (setting) => {
+      if (await context.ui.dialog.confirm({ title: `Delete "${setting.name}"?`, message: "The model keeps its values. Only the saved setting goes, a copy stays in the backups.", label: { confirm: "Delete" } })) remove(setting)
+      return choose()
     }
 
     // The model of this chat, if it is a local one. Otherwise the person chooses.
@@ -110,13 +159,20 @@ export default {
       })
       const keep = careful(async (v) => {
         const here = card()
+        const mine = from?.own && from.by === config().name && (await select(`Save where?`, [{ title: `Update "${from.name}"`, value: "old" }, { title: "Save as a new one", value: "new" }]))
+        if (mine === undefined && from?.own && from.by === config().name) return
+        if (mine === "old") {
+          save({ ...now, ...v, name: from.name, by: from.by, memory: from.memory, old: from })
+          await work(model, v)
+          return toast(`"${from.name}" has the new values, and they are in use.`)
+        }
         const name = await ask(context, { title: "Name of your setting", placeholder: "for example: Fast on a laptop" }, newName(taken))
         const by = name && (config().name ?? (await ask(context, { title: "Your name or nickname (asked only once)" }, newName(() => false))))
         const memory = by && (here.known ? here.memory : (config().memory ?? (await ask(context, { title: "GB of your graphics card, 0 if you have none" }, numberFrom(0, 1024)))))
         if (memory === undefined || !by) return toast("Not saved.", "info")
-        const { file, setting } = save({ ...now, ...v, name, by, memory })
+        const { setting } = save({ ...now, ...v, name, by, memory })
         await use_(setting)
-        toast(`"${name}" is saved and in use. To share it, send this file: ${file}`, "success", 20000)
+        toast(`"${name}" is saved and in use. To share it: /exosuit, Choose a setting, ctrl+e`, "success", 20000)
       })
       context.ui.dialog.show(() => <Values context={context} title={`Values of ${now.opencode.name ?? model}`} about={named} lines={lines} values={{ context: now.context, temperature: now.temperature, thinking: now.thinking }} use={use} save={keep} />)
     }
@@ -127,7 +183,7 @@ export default {
       const { base, list } = variants(model)
       const remove = async (id) => {
         if (id === "default" || id === "+") return
-        if (await context.ui.dialog.confirm({ title: `Delete the variant "${id}"?`, message: explain(list.find((v) => v.id === id), base), label: "Delete" })) removeVariant(model, id)
+        if (await context.ui.dialog.confirm({ title: `Delete the variant "${id}"?`, message: explain(list.find((v) => v.id === id), base), label: { confirm: "Delete" } })) removeVariant(model, id)
         return variant(model)
       }
       const id = await context.ui.dialog.select({

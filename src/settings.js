@@ -50,6 +50,38 @@ export function clean(from = {}) {
   })
 }
 
+const speeds = (from = {}) => Object.fromEntries(Object.entries(from).map(([k, s]) => [k, only(s, ["total", "over", "read", "write"], "number")]))
+
+// Only what belongs into a setting.
+export const tidy = (s) =>
+  filled({
+    ...only(s, ["name", "by", "model", "card"], "string"),
+    ...only(s, ["memory", "context"], "number"),
+    ...only(s, ["tested", "notes"], "string"),
+    opencode: clean(s.opencode),
+    speed: speeds(s.speed),
+    results: s.results?.map((r) => only(r, ["tried", "result"], "string")),
+  })
+
+// What is wrong with a setting, in simple words. For files from other people, here and in tools/check.mjs.
+export function problems(s) {
+  const wrong = []
+  const text = (x, most) => typeof x === "string" && x.trim() && x.length <= most && !/\p{Cc}/u.test(x) // no signs that move the cursor
+  for (const key of ["name", "by", "model", "card"]) if (!text(s[key], 80)) wrong.push(`"${key}" is missing or looks wrong`)
+  if (text(s.model, 80) && !/^[\w.:/-]+$/.test(s.model)) wrong.push('"model" has to be a name from Ollama')
+  if (s.notes && !text(s.notes, 1000)) wrong.push('"notes" is too long or has line breaks')
+  if (!(s.memory >= 0)) wrong.push('"memory" has to be the GB of the card')
+  if (!(s.context >= 1 && s.context <= 1024)) wrong.push('"context" is in thousands of tokens, for example 32')
+  if (!TESTED.includes(s.tested)) wrong.push(`"tested" has to be one of: ${TESTED.join(", ")}`)
+  const variants = s.opencode?.variants ?? []
+  if (!Array.isArray(variants) || variants.some((v) => !text(v?.id, 40))) return [...wrong, "a variant has no good name"]
+  for (const one of [s.opencode, ...variants]) if (one?.body?.temperature !== undefined && !(one.body.temperature >= 0 && one.body.temperature <= 2)) wrong.push("a temperature has to be from 0 to 2")
+  for (const [k, one] of Object.entries(s.speed ?? {})) if (!/^\d+$/.test(k) || !(one?.read > 0 && one.write > 0) || one.over > one.total) wrong.push(`the speed for "${k}" looks wrong`)
+  if (s.results && !Array.isArray(s.results)) wrong.push('"results" has to be a list')
+  else for (const r of s.results ?? []) if (!/\d/.test(r?.result ?? "")) wrong.push(`a result needs a number: ${r?.tried}`)
+  return wrong
+}
+
 // The best setting for a model on this PC: same card first, then same memory, then the best tested one.
 export function bestFor(model) {
   const here = card()

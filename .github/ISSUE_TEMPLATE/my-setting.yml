@@ -5,7 +5,7 @@ labels: [setting]
 body:
   - type: markdown
     attributes:
-      value: "In OpenCode: `/exosuit`, then **Change values**, then `s` to save. It tells you where the file is."
+      value: "In OpenCode: `/exosuit`, **Choose a setting**, go to yours and press `ctrl+e`. It tells you where the file is."
   - type: textarea
     id: file
     attributes:

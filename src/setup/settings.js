@@ -7,7 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { config, saveConfig } from "../config.js"
 import path from "node:path"
 import { isDeepStrictEqual } from "node:util"
-import { setSize } from "../context-size/settings.js"
+import { extras, setSize } from "../context-size/settings.js"
 import { FOLDER, HOME, NOTEBOOK, PACKAGE, readJson, SETTINGS, writeJson } from "../home.js"
 import { installed, OLLAMA } from "../ollama.js"
 import { bestFor, card, clean, measured, OWN as SHELF, recommend, settings } from "../settings.js"
@@ -119,7 +119,7 @@ async function write(model, values, context) {
   wanted.variants = variants.length || before?.variants || wanted.variants ? variants : starters(wanted.body?.temperature)
   list[model] = { ...before, ...wanted, limit: { context: CAREFUL * 1024, output: 4096, ...before?.limit, ...limit } }
   writeJson(SETTINGS, file)
-  if (!before?.modelID || before.limit?.context !== context * 1024) await setSize(model, context)
+  if (!before?.modelID || before.limit?.context !== context * 1024 || !isDeepStrictEqual(extras(before), extras(list[model]))) await setSize(model, context)
   return wanted.variants.map((v) => v.id).filter((id) => !before?.variants?.some((v) => v.id === id))
 }
 
@@ -164,14 +164,15 @@ export function start(model) {
 export const taken = (name) => settings().some((s) => s.own && short(s.name) === short(name))
 
 // Only the values of the model and the size of the card. No path, no address, no key.
-export function save({ name, by, model, memory, context, opencode, ...values }) {
-  if (taken(name)) throw new Error(`You already have a setting called "${name}".`)
+// `old` is an own setting that gets the new values. Its results are left out, they belong to the values before.
+export function save({ name, by, model, memory, context, opencode, old, ...values }) {
+  if (!old && taken(name)) throw new Error(`You already have a setting called "${name}".`)
   const here = card()
   const speed = measured(model)
-  const id = `${short(by)}-${short(name)}`
+  const id = old ? old.id.slice("my/".length) : `${short(by)}-${short(name)}`
   const file = path.join(SHELF, `${id}.json`)
   const filled = fill(opencode, values)
-  const one = { name, by, model, card: here.name, memory, context, tested: "a little", notes: "", opencode: { ...filled, variants: filled.variants ?? starters(filled.body?.temperature) }, ...(speed && { speed }) }
+  const one = { name, by, model, card: here.name, memory, context, tested: "a little", notes: old?.notes ?? "", opencode: { ...filled, variants: filled.variants ?? starters(filled.body?.temperature) }, ...(speed && { speed }) }
   writeJson(file, one)
   saveConfig({ name: by, ...(!here.known && { memory }) })
   return { file, setting: { ...one, id: `my/${id}`, own: true } }

@@ -3,12 +3,11 @@ import { readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { isDeepStrictEqual } from "node:util"
-import { clean, TESTED } from "../src/settings.js"
+import { clean, problems } from "../src/settings.js"
 import { short } from "../src/setup/form.js"
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..")
 const wrong = []
-const number = (x) => typeof x === "number" && x >= 0
 const read = (folder) => readdirSync(path.join(ROOT, folder)).filter((f) => f.endsWith(".json")).map((f) => {
   try {
     return [`${folder}/${f}`, JSON.parse(readFileSync(path.join(ROOT, folder, f), "utf8"))]
@@ -21,13 +20,8 @@ const read = (folder) => readdirSync(path.join(ROOT, folder)).filter((f) => f.en
 for (const [name, s] of read("settings")) {
   const key = short(s.name ?? "")
   if (name !== `settings/${short(s.by ?? "")}-${key}.json`) wrong.push(`${name}: the file has to be called ${short(s.by ?? "")}-${key}.json`)
-  for (const key of ["name", "by", "model", "card"]) if (typeof s[key] !== "string" || !s[key]) wrong.push(`${name}: "${key}" is missing`)
-  if (!number(s.memory)) wrong.push(`${name}: "memory" has to be the GB of the card`)
-  if (!(s.context >= 1 && s.context <= 1024)) wrong.push(`${name}: "context" is in thousands of tokens, for example 32`)
-  if (!TESTED.includes(s.tested)) wrong.push(`${name}: "tested" has to be one of: ${TESTED.join(", ")}`)
+  wrong.push(...problems(s).map((problem) => `${name}: ${problem}`))
   if (!isDeepStrictEqual(clean(s.opencode), s.opencode)) wrong.push(`${name}: "opencode" has something in it that is not used. Allowed is: ${JSON.stringify(clean(s.opencode))}`)
-  for (const [k, one] of Object.entries(s.speed ?? {})) if (!/^\d+$/.test(k) || !(one.read > 0 && one.write > 0) || one.over > one.total) wrong.push(`${name}: the speed for "${k}" looks wrong`)
-  for (const r of s.results ?? []) if (!/\d/.test(r.result ?? "")) wrong.push(`${name}: a result needs a number: ${r.tried}`)
 }
 for (const [name, s] of read("samples")) {
   if (!s.about) wrong.push(`${name}: "about" is missing`)

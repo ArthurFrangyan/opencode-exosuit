@@ -8,7 +8,8 @@ You found a setting that works well for you? Somebody with a similar PC will be 
 
 1. In OpenCode, type `/exosuit` and choose **Change values**. Set what works for you.
 2. Press `s` to save it. Give it a name, and add your own name or a nickname.
-3. [Open an issue](../../issues/new/choose) and paste the file there.
+3. Open **Choose a setting**, go to yours and press `ctrl+e`. The file is now in your Downloads.
+4. [Open an issue](../../issues/new/choose) and paste the file there.
 
 That is all. It does not have to be perfect, and it is fine if somebody has already shared one for the same model.
 

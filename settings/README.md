@@ -4,7 +4,15 @@ One file is one setting, and its name starts with the person who made it, for ex
 
 In OpenCode, `/exosuit` shows them all under **Choose a setting**. Type a model, a card, `6gb` or a name to find one quickly.
 
-Your own is missing? **Change values** in the same menu, then `s`, writes the file for you. [How to share it](../CONTRIBUTING.md)
+In the same list:
+
+| Key | What it does |
+|---|---|
+| `ctrl+o` | Add a setting from somebody else: paste its text, or where the file is. You see what is in it first |
+| `ctrl+e` | Share one of your own. [How it goes on](../CONTRIBUTING.md) |
+| `ctrl+d` | Delete one of your own. A copy stays in `~/.opencode-exosuit/backups` |
+
+Your own is missing? **Change values** in the same menu, then `s`, saves it.
 
 | In the file | Meaning |
 |---|---|

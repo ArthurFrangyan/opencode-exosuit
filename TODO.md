@@ -18,15 +18,15 @@ One step at a time, from top to bottom. A step is done when it was tried on a re
 
 - [x] One file per setting, with the name of the person
 - [x] Only harmless values are taken from other people's files
-- [ ] Export: says where the file belongs
-- [ ] Import: from a file
+- [x] Export: says where the file belongs
+- [x] Import: from a file or pasted text, shown before it is added
 - [ ] "Suggested" settings, chosen in the project. Favorites stay on the own PC
-- [ ] Change or delete an own saved setting
+- [x] Change or delete an own saved setting
 
 ## 3. Before the first upload
 
 - [ ] Replace `OWNER` with the GitHub name
-- [ ] README: what `/exosuit` changes
+- [x] README: what `/exosuit` changes
 - [ ] Try `install.ps1` on a PC where nothing is installed
 - [ ] Look for private words once more
 
