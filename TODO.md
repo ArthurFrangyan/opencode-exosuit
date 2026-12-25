@@ -11,6 +11,7 @@ One step at a time, from top to bottom. A step is done when it was tried on a re
 - [x] Show which setting is in use, and if it was changed
 - [x] Two starting variants for a new setting: strict and creative. Say that they are only starting values
 - [x] Variants: see what they do, add, change, delete
+- [ ] `strict` and `creative` with numbers that fit the model, after the temperature test (0.2, 0.3, 0.7, and the maker's value)
 - [ ] "More values" for rarely used ones, such as the answer limit (4,096) and `top_p`
 
 ## 2. Sharing
