@@ -1,0 +1,16 @@
+name: Something does not work
+description: Or it is hard to understand
+labels: [problem]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: A few words are enough. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: pc
+    attributes:
+      label: Your PC, if you know it
+      placeholder: "Windows 11, RTX 3060 with 12 GB, Qwen 3.5 4B"

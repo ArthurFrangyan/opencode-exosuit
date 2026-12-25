@@ -1,0 +1,20 @@
+name: Share my setting
+description: A setting that works for you. No Git needed
+title: "Setting: "
+labels: [setting]
+body:
+  - type: markdown
+    attributes:
+      value: "In OpenCode: `/exosuit`, then **Change values**, then `s` to save. It tells you where the file is."
+  - type: textarea
+    id: file
+    attributes:
+      label: Paste the file here
+      render: json
+    validations:
+      required: true
+  - type: input
+    id: good
+    attributes:
+      label: What is it good for?
+      placeholder: "fast answers on an old laptop"

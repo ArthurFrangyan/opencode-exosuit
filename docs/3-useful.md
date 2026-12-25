@@ -33,7 +33,7 @@ What `opencode.json` denies stays denied at every level.
 
 ## /context
 
-A slider for the context size, with speed and memory of each size. The numbers come from [profiles/](../profiles), so they fit your card, not ours.
+A slider for the context size, with speed and memory of each size. The numbers come from your own measurement, or from somebody with the same card in [settings/](../settings).
 
 ## /online
 

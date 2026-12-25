@@ -24,6 +24,8 @@ Never run a script you have not read: [install.ps1](install.ps1) is short, and `
 
 Then start `opencode`, type `/exosuit` and choose **Set up this PC**. You see every change first. It makes a backup and never overwrites what you set yourself.
 
+Later, **Choose a setting** in the same menu shows what others use, for example for your model or your card. Nothing fits? **Change values** has sliders for context, temperature and thinking, and `s` writes a file you can [share](CONTRIBUTING.md). **Variants** explains the variants of your model and lets you add your own.
+
 ## Which problems it solves
 
 | Problem | What helps |
@@ -40,7 +42,7 @@ Then start `opencode`, type `/exosuit` and choose **Set up this PC**. You see ev
 
 | Command | What it does |
 |---|---|
-| `/exosuit` | Set up this PC, choose or measure your graphics card, switch parts on and off |
+| `/exosuit` | Choose a setting or change its values, add variants, set up this PC, measure your card, switch parts on and off |
 | `/context` | Context size of the current model |
 | `/permissions` | What the model may do without asking |
 | `/online` | What may use the internet |
@@ -50,12 +52,12 @@ Your choices are in one small file, `~/.opencode-exosuit/exosuit.json`:
 
 ```json
 {
-  "profile": "auto",
+  "setting": "exosuit-careful-worker",
   "parts": { "session-notes": true, "look-first": true, "permissions": true, "show": true, "context-size": true, "online": true }
 }
 ```
 
-`profile` is the graphics card whose numbers are used: `auto`, `my-card` for your own measurement, or the name of a file in [profiles/](profiles).
+`setting` is the one you chose last. All of them are in [settings/](settings).
 
 ## How we got here
 
