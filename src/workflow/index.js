@@ -48,14 +48,16 @@ function usual(runs) {
 function instructions(w, missing) {
   const { runs } = kept(w)
   const list = (names) => names.map((f) => `\`${f}\``).join(", ")
+  const opt = new Set(w.optional ?? [])
+  const required = fieldsOf(w).filter((f) => !opt.has(f))
   return [
     `Not started yet: ${list(missing)} ${missing.length > 1 ? "are" : "is"} missing.`,
     `${w.name}: ${w.about ?? ""}`,
-    `Fields:\n${fieldsOf(w).map((f) => `- ${f}: ${w.fields[f]}`).join("\n")}`,
+    `Fields:\n${fieldsOf(w).map((f) => `- ${f}${opt.has(f) ? " (optional)" : ""}: ${w.fields[f]}`).join("\n")}`,
     w.guide,
     usual(runs) !== undefined && `It takes about ${usual(runs)} s.`,
     runs.length && !runs.at(-1).ok && "The last run failed.",
-    `To start it, call \`workflow\` again with everything: name "${w.name}", ${list(fieldsOf(w))}.`,
+    `To start it, call \`workflow\` again with everything: name "${w.name}", ${list(required)}.`,
   ].filter(Boolean).join("\n\n")
 }
 
@@ -104,13 +106,14 @@ export default {
       let wish = wishes.get(context.sessionID)
       if (!wish || wish.of !== of) wishes.set(context.sessionID, (wish = { of, wants: {} }))
       if (!(await (wish.wants[name] ??= wanted(w.about, said, (prompt) => ask(model, prompt))))) return { content: refusal(said) }
-      const missing = fieldsOf(w).filter((f) => !String(values[f] ?? "").trim())
+      const opt = new Set(w.optional ?? [])
+      const missing = fieldsOf(w).filter((f) => !opt.has(f) && !String(values[f] ?? "").trim())
       if (missing.length) return { content: instructions(w, missing) }
 
       const now = mark(w)
       asking.set(context.id, !!now && kept(w).allowed === now)
       const project = slash(ctx.location?.directory ?? ".")
-      const what = `workflow ${name}  ${fieldsOf(w).map((f) => `${f}: ${values[f]}`).join("  ")}`.trimEnd()
+      const what = `workflow ${name}  ${fieldsOf(w).filter((f) => String(values[f] ?? "").trim()).map((f) => `${f}: ${values[f]}`).join("  ")}`.trimEnd()
       try {
         await ctx.permission.assert({ sessionID: context.sessionID, agent: context.agent, source: { type: "tool", messageID: context.messageID, id: context.id }, action: "shell", resources: [what], save: [`workflow ${name}*`] })
       } finally {

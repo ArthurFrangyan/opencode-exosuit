@@ -32,27 +32,33 @@ const HEAD_KEYS = new Set(["about", "run", "needs", "limit", "fields"])
 export function read(text) {
   const clean = text.replaceAll("\r", "").replace(/^\s*(---\n)?/, "")
   const [head, ...rest] = clean.split(/\n(?:---)?[ \t]*\n/)
-  const w = { needs: "card", fields: {}, guide: rest.join("\n\n").trim() }
+  const w = { needs: "card", fields: {}, optional: [], guide: rest.join("\n\n").trim() }
+  const addField = (target, rawKey, value) => {
+    const opt = rawKey.endsWith("?")
+    const name = opt ? rawKey.slice(0, -1) : rawKey
+    target.fields[name] = value
+    if (opt && !target.optional.includes(name)) target.optional.push(name)
+  }
   let inside
   for (const line of head.split("\n")) {
-    const [, space, key, value] = /^(\s*)([\w-]+):\s*(.*?)\s*$/.exec(line) ?? []
+    const [, space, key, value] = /^(\s*)([\w-]+\??):\s*(.*?)\s*$/.exec(line) ?? []
     if (!key) continue
-    if (space && inside) w.fields[key] = value
+    if (space && inside) addField(w, key, value)
     else if ((inside = key === "fields")) continue
     else w[key] = value
   }
   // Small models often put a "# Title" line or blank lines between header keys; accept that when strict header missed "run:".
   if (!w.run) {
     const lines = clean.split("\n")
-    const alt = { needs: "card", fields: {} }
+    const alt = { needs: "card", fields: {}, optional: [] }
     let inFields = false
     let i = 0
     for (; i < lines.length; i++) {
       const line = lines[i]
       if (!line.trim() || /^---[ \t]*$/.test(line)) continue
       if (/^#\s+/.test(line) && !alt.about && !alt.run && !Object.keys(alt.fields).length) continue
-      const [, space, key, value] = /^(\s*)([\w-]+):\s*(.*?)\s*$/.exec(line) ?? []
-      if (space && inFields && key) alt.fields[key] = value
+      const [, space, key, value] = /^(\s*)([\w-]+\??):\s*(.*?)\s*$/.exec(line) ?? []
+      if (space && inFields && key) addField(alt, key, value)
       else if (!space && HEAD_KEYS.has(key)) {
         inFields = key === "fields"
         if (!inFields) alt[key] = value
@@ -85,7 +91,7 @@ export const active = () => workflows().filter((w) => !kept(w).off)
 
 // The program and its options. A value stays one option, whatever is in it, because no shell reads it.
 export const parts = (run) => [...run.matchAll(/(?:[^\s"]|"[^"]*")+/g)].map(([part]) => part.replaceAll('"', ""))
-export const command = (run, values) => parts(run).map((part) => part.replace(HOLE, (_, name) => values[name]))
+export const command = (run, values) => parts(run).map((part) => part.replace(HOLE, (_, name) => values[name] ?? ""))
 
 export function kept(workflow) {
   try {

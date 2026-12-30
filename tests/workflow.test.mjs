@@ -224,6 +224,32 @@ test("switching workflows off hides them from the AI, and adding a new one makes
   for (const w of workflows()) keep(w, { off: false })
 })
 
+test("optional fields marked with ? may be omitted or filled in", async () => {
+  const OPT = `about: makes one picture with optional output
+run: ${NODE} make.mjs --prompt {prompt} --output {output}
+needs: nothing
+fields:
+  prompt: what is seen
+  output?: optional folder or file`
+  const w = read(OPT)
+  assert.deepEqual(w.wrong, [])
+  assert.deepEqual(w.optional, ["output"])
+  assert.deepEqual(Object.keys(w.fields), ["prompt", "output"])
+  assert.deepEqual(command(w.run, { prompt: "fox" }), [process.execPath, "make.mjs", "--prompt", "fox", "--output", ""])
+  workflow("opt-pic", OPT, `import { writeFileSync } from "node:fs"
+const args = process.argv.slice(2)
+console.log("OUT=" + (args[3] || "DEFAULT"))`)
+  const ask = await call({ name: "opt-pic" })
+  assert.match(ask.content, /Not started yet: `prompt` is missing/)
+  assert.match(ask.content, /- output \(optional\):/)
+  assert.doesNotMatch(ask.content, /`output` is missing/)
+  const r1 = await call({ name: "opt-pic", prompt: "fox" })
+  assert.match(r1.content, /OUT=DEFAULT/)
+  const r2 = await call({ name: "opt-pic", prompt: "fox", output: "E:/custom/out.png" })
+  assert.match(r2.content, /OUT=E:\/custom\/out\.png/)
+  keep(workflows().find((x) => x.name === "opt-pic"), { off: true })
+})
+
 test("esc ends the program, but what ComfyUI works on is finished and saved", async () => {
   const stop = async (name, ready) => {
     const esc = new AbortController()
