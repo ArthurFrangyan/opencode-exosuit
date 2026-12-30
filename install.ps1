@@ -91,4 +91,4 @@ Invoke-Step "add opencode-exosuit to OpenCode" {
 
 if ($DryRun) { Write-Host "`nNothing was changed."; return }
 Write-Host "`nDone. Now open a terminal in your project folder and type:  opencode" -ForegroundColor Green
-Write-Host "Then type  /exosuit  and choose 'Set up this PC'."
+Write-Host "Then type  /exosuit  and choose 'Set up'."

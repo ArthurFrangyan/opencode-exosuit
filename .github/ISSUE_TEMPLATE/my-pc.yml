@@ -1,0 +1,32 @@
+name: It runs on my PC, or not
+description: The most helpful thing right now. It takes a few minutes
+title: "My PC: "
+labels: [my-pc]
+body:
+  - type: input
+    id: pc
+    attributes:
+      label: Your PC
+      placeholder: "Linux Mint 22, RX 7600 with 8 GB, 32 GB RAM"
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Which model, and what runs it?
+      placeholder: "Qwen3.5-9B Q4_K_M in llama.cpp, context 32k"
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What worked?
+      options:
+        - label: "/exosuit, Set up"
+        - label: "/models knows how big my graphics card is"
+        - label: "A question about files in my project"
+        - label: "/shutdown ended everything"
+        - label: "A job with ComfyUI"
+  - type: textarea
+    id: notes
+    attributes:
+      label: What did not work, or was strange?
+      description: "Please leave out names, folders and keys that nobody else should see."

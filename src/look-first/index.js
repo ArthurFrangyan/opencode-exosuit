@@ -1,6 +1,5 @@
 // Before the AI answers, the program looks for the words of the question in the project and names the places.
 // Only the AI sees them. If it then still says "I don't know" without opening a file, it is sent back once.
-import { level } from "../permissions/level.js"
 import { search } from "./search.js"
 
 const LONG = 2000 // a longer message is a big task, it gets a to-do list instead
@@ -18,7 +17,7 @@ export default {
     await ctx.session.hook("prompt", async (event) => {
       try {
         const text = event.prompt?.text?.trim() ?? ""
-        if (!text || text.length > LONG || text.startsWith("[") || level() === "ask") return
+        if (!text || text.length > LONG || text.startsWith("[")) return
         const places = await search(ctx.location?.directory ?? ".", text)
         if (!places.length) return
         if (!chats.has(event.sessionID)) chats.set(event.sessionID, new Map())

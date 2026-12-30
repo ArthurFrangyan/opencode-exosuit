@@ -3,18 +3,21 @@ import { best, facts, why } from "../context-size/sizes.js"
 import { levelName } from "../ollama.js"
 import { contextSteps, feel, LEAST, readContext, readTemperature, temperatureSteps, withDot } from "./scale.js"
 
-export function contextLine(model, { most }) {
+export const LONGEST = "The most this model was made for."
+
+// `suggested`: { value, why } from cards/suggest.js. Without it only what was measured counts.
+export function contextLine(model, { most }, suggested) {
   const steps = contextSteps(most)
-  const advice = Math.min(best(model), steps.at(-1))
+  const advice = suggested?.value ?? Math.min(best(model), steps.at(-1))
   return {
     key: "context",
     name: "Context",
     steps,
-    ends: [`${steps[0]}k`, `${steps.at(-1)}k`],
+    ends: [`${steps[0]}k`, most ? `${steps.at(-1)}k` : "?"],
     best: advice,
     show: (k) => `${k}k${k === advice ? " ✓" : ""}`,
-    read: (text) => readContext(text, steps.at(-1)),
-    notes: (k) => (steps.at(-1) < LEAST ? [`This model can only keep ${steps.at(-1)}k in mind. OpenCode needs almost 10k for itself, so please take another model.`] : [...facts(model, k), `✓ ${advice}k: ${why(model)}`]),
+    read: (text) => readContext(text, most),
+    notes: (k) => (steps.at(-1) < LEAST ? [`This model can only keep ${steps.at(-1)}k in mind. OpenCode needs almost 10k for itself, so please take another model.`] : [...facts(model, k), ...(k === most ? [LONGEST] : most ? [] : ["How much this model was made for is not known, Ollama does not tell."]), `✓ ${advice}k: ${suggested?.why ?? why(model)}`]),
   }
 }
 
@@ -27,7 +30,7 @@ export const temperatureLine = (own, advice) => ({
   show: (t) => (t === undefined ? `own${own === undefined ? "" : ` (${own})`}` : `${t}${t === advice ? " ✓" : ""}`),
   read: readTemperature,
   tidy: withDot,
-  notes: (t) => [feel(t), "Only a starting point. Every model reacts a little differently, so try it."],
+  notes: (t) => [feel(t, advice), "Only a starting point. Every model reacts a little differently, so try it."],
 })
 
 // Only the levels the model has. Without any the line is not there.

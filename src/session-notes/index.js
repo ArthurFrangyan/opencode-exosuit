@@ -1,7 +1,8 @@
 // Session notes: the memory of one chat. The program does the work, so the AI needs no extra rules.
-//   History and notes   every message, the AI's notes and the changed files are kept in one file per chat (chat.js)
+//   History and notes   every message, the AI's answer, its notes and the changed files are kept in one folder per chat (chat.js)
 //   Long chats          the older part is replaced by an exact list, not by a summary, because a small AI makes things up.
-//                       The list has a fixed size: the current task comes first, older things can be looked up with `recall`
+//                       The list has a fixed size: the current task, then the questions before it together with their answers.
+//                       Older things can be looked up with `recall`
 //   Notes               after reading a lot, the next file stays closed until the AI wrote down what it needs
 //   Reading documents   during a big task each document is read in a separate short question. In a long chat a small AI
 //                       misses facts and makes some up, but with only the document in front of it, it finds them
@@ -14,10 +15,12 @@ import { readdir, readFile, stat } from "node:fs/promises"
 import path from "node:path"
 import { fresh, known, list, load, newTurn, save } from "./chat.js"
 import { contents, title } from "./text.js"
+import { steps } from "../guards/repeats.js"
+import { earlier, pair, useful } from "./earlier.js"
 
 const BIG = 2000 // a message longer than this gets a to-do list
 const CHECK = 2 // a list with more points than this is shown to the user before the work starts
-const ROOM = { notes: 4000, messages: 3000, message: 600, files: 1000, said: 2500 } // letters given back beside the current task
+const ROOM = { notes: 4000, talk: 5500, recall: 3000, message: 600, files: 1000, said: 2500 } // letters given back beside the current task
 const UNSAVED = 10000 // letters read without a note before the AI has to write one
 const REFUSALS = 2 // how often the next file stays closed before it is opened anyway
 const FINDING = 600 // a longer text is no finding about one file
@@ -151,6 +154,50 @@ const overview = (turn) =>
 
 // ---- Long chats ----
 
+// The final answer to each message, and the files it came from. The AI does not have to write it down, OpenCode knows it.
+// This message and everything after it was taken back.
+function drop(chat, id) {
+  const from = id ? chat.turns.findIndex((t) => t.id === id) : -1
+  if (from < 0) return
+  const gone = new Set(chat.turns.splice(from).map((t) => t.id))
+  for (const p of chat.turns.flatMap((t) => t.plan?.points ?? [])) if (gone.has(p.turn)) p.done = false
+  Object.assign(chat, fresh(), { lost: [] })
+}
+
+function keep(chat, messages) {
+  const at = (turn) => messages.findIndex((m) => m.id === turn.id)
+  chat.turns.forEach((turn, i) => {
+    const last = i === chat.turns.length - 1
+    const from = at(turn)
+    if (from < 0 && !last) return // no longer in the visible part, it was kept before
+    const next = last ? -1 : at(chat.turns[i + 1])
+    const mine = messages.slice(from + 1, next < 0 ? undefined : next).filter((m) => (m.role ?? m.type) === "assistant" && Array.isArray(m.content))
+    const parts = mine.flatMap((m) => m.content).filter((c) => c.type !== "reasoning")
+    for (const c of parts) {
+      const file = c.type !== "text" && (c.name ?? c.toolName) === "read" && (c.input ?? c.state?.input)?.path
+      if (file && !turn.from.includes(file)) turn.from.push(file)
+    }
+    // A text before a tool only says what comes next ("Let me look..."), so only the last one counts.
+    const end = parts.at(-1)
+    if (end?.type === "text" && end.text.trim()) turn.answer = end.text.trim()
+    // Only the saved messages say that the user pressed esc, the ones for the AI do not.
+    if (mine.at(-1)?.type) turn.stopped = mine.at(-1).error?.type === "aborted"
+  })
+}
+
+// The questions before the current task together with their answers. The newest ones keep more of their text.
+function talked(chat, turns) {
+  let room = ROOM.talk
+  const out = []
+  for (const t of [...turns].reverse()) {
+    const text = out.length < 4 ? pair(t, 600, 600) : pair(t, 200, 250)
+    if ((room -= text.length + 2) < 0) break
+    out.unshift(text)
+  }
+  chat.away = new Set(turns.slice(0, turns.length - out.length).map((t) => t.id))
+  return older(turns.length - out.length, "questions are") + out.join("\n\n")
+}
+
 // The text that replaces the older part of a long chat. Only exact facts, nothing written by the AI except its own notes.
 // Its size does not grow with the chat: the current task is complete, everything else has a fixed room.
 function shortened(chat, messages) {
@@ -158,15 +205,16 @@ function shortened(chat, messages) {
   const { is, turn = chat.turns.findLast((t) => !GO.test(t.text)) ?? chat.turns.at(-1) } = stage(chat)
   const after = is ? [] : chat.turns.slice(chat.turns.indexOf(turn) + 1)
   const words = (t) => (t.parts.length ? overview(t) : t.text)
-  const others = newest(chat.turns.filter((t) => t !== turn && !after.includes(t)).map((t) => (t.text.length > ROOM.message ? `${t.text.slice(0, ROOM.message)} [...]` : t.text)), ROOM.messages)
+  const others = chat.turns.filter((t) => t !== turn && !after.includes(t))
 // A running to-do list has its results in the notes, so there only the last answer counts.
-  const answers = messages.filter((m) => m.role === "assistant").map((m) => m.content?.filter?.((c) => c.type === "text").map((c) => c.text).join("\n").trim().slice(0, ROOM.message)).filter(Boolean)
+  const begin = messages.findIndex((m) => m.id === turn.id) // what was said before it stands with its question
+  const answers = messages.slice(begin + 1).filter((m) => m.role === "assistant").map((m) => m.content?.filter?.((c) => c.type === "text").map((c) => c.text).join("\n").trim().slice(0, ROOM.message)).filter(Boolean)
   const said = newest(answers.slice(is ? -1 : -8), ROOM.said).text
   // One or two files are read again. More would only fill the chat again, so then the AI goes on with the task.
   const few = chat.lost.length <= 2
   const next = is ? "Go on with the to-do list." : chat.lost.length && few ? `Next step: read ${chat.lost[0]}. Then go on with what is not in this list yet.` : "Next step: go on with the current task. Do only what is not in this list yet."
   return "This chat got long, so its older part was replaced by this exact list." +
-    section("## The user's other messages, oldest first", older(others.left, "messages are") + others.text) +
+    section("## Earlier in this chat, oldest first", talked(chat, others)) +
     section("## The user's current task, word for word", `<message>\n${words(turn)}\n</message>${after.length ? `\nAfter that the user said: ${after.map((t) => t.text).join(", ")}` : ""}`) +
     section("## Done already: these are your notes", is ? "" : notes(chat.turns)) +
     section(few ? "## Not done: read again, nothing was noted" : "## Opened before, nothing was noted. Open one again only if this step needs it", list(chat.lost)) +
@@ -260,14 +308,12 @@ export default {
         const chat = await load(event.sessionID)
         // A new message after an undo makes the undo final.
         const undone = (await ctx.session.get({ sessionID: event.sessionID }).catch(() => undefined))?.revert?.messageID
-        const from = undone ? chat.turns.findIndex((t) => t.id === undone) : -1
-        if (from >= 0) {
-          const gone = new Set(chat.turns.splice(from).map((t) => t.id))
-          for (const p of chat.turns.flatMap((t) => t.plan?.points ?? [])) if (gone.has(p.turn)) p.done = false
-          Object.assign(chat, fresh(), { lost: [] })
-        }
+        drop(chat, undone)
         const id = event.messageID || event.id || `${Date.now()}`
-        if (text && !chat.turns.some((t) => t.id === id)) chat.turns.push(newTurn(id, text))
+        if (text && !chat.turns.some((t) => t.id === id)) {
+          chat.turns.push(newTurn(id, text))
+          ;(chat.found ??= new Map()).set(id, earlier(chat, text)) // it stays with its message, so the beginning of the chat never changes
+        }
         Object.assign(chat, { asked: 0, idle: 0 })
         chat.opened.clear() // the user may want it read again
         const plan = chat.turns.findLast((t) => t.text.length > BIG)?.plan
@@ -307,7 +353,9 @@ export default {
         } else if (at.is) messages = working(messages, chat, at)
         messages = messages.map((m) => {
           const turn = m.role === "user" && chat.turns.find((t) => t.id === m.id && t.parts.length)
-          return turn ? { ...m, content: [{ type: "text", text: overview(turn) }] } : m
+          if (turn) return { ...m, content: [{ type: "text", text: overview(turn) }] }
+          const more = m.role === "user" && chat.found?.get(m.id)
+          return more ? { ...m, content: [...(Array.isArray(m.content) ? m.content : [{ type: "text", text: String(m.content) }]), { type: "text", text: more }] } : m
         })
         event.messages.splice(0, event.messages.length, ...messages)
       } catch {}
@@ -316,6 +364,7 @@ export default {
     await ctx.session.hook("compaction", async (event) => {
       try {
         const chat = await load(event.sessionID)
+        keep(chat, event.messages)
         collect(chat, event.messages)
         chat.lost = forgotten(chat)
         const { worked, asked, idle, said, did } = chat // the point itself goes on
@@ -379,12 +428,13 @@ export default {
       const open = forced && chat.read.length ? ` There is no note yet about: ${names(chat.read)}.` : ""
       return `Saved.${open}${chat.waiting.size ? ` Not opened yet: ${[...chat.waiting].join(", ")}.` : ""}`
     })
-    const recall = tool("recall", "Search the older part of this chat: the user's messages, your notes and results.", { words: text("One or two words to look for") }, (input, chat) => {
+    const recall = tool("recall", "Search the older part of this chat: what the user said, what you answered, and your notes.", { words: text("One or two words to look for") }, (input, chat) => {
       const wanted = line(input.words, 100).toLowerCase().split(" ").filter(Boolean)
-      const all = chat.turns.flatMap((t) => [...t.text.split("\n").map((l) => `user: ${l.trim()}`), ...t.notes.map((n) => `note: ${n}`), ...(t.plan?.points ?? []).filter((p) => p.done).map((p) => `done: ${p.text}`)])
+      const now = chat.turns.at(-1) // it would find itself
+      const all = chat.turns.flatMap((t) => [...(t !== now && useful(t) ? [pair(t, 300, 900)] : []), ...(t.text.length > 300 ? t.text.split("\n").map((l) => `user: ${l.trim()}`) : []), ...t.notes.map((n) => `note: ${n}`), ...(t.plan?.points ?? []).filter((p) => p.done).map((p) => `done: ${p.text}`)])
       const hits = all.map((l) => [l, wanted.filter((w) => l.toLowerCase().includes(w)).length]).filter(([, n]) => n)
-      const best = hits.filter(([, n]) => n === Math.max(...hits.map(([, m]) => m))).map(([l]) => l.slice(0, 600))
-      return newest([...new Set(best)], ROOM.messages).text || "Nothing found."
+      const best = hits.filter(([, n]) => n === Math.max(...hits.map(([, m]) => m))).map(([l]) => l.slice(0, 1300))
+      return newest([...new Set(best)], ROOM.recall).text || "Nothing found."
     })
     await ctx.tool.transform((editor) => [note, plan, mark, part, recall].forEach((t) => editor.add(t)))
 
@@ -406,16 +456,20 @@ export default {
         if (event.tool === "read" && file) {
           const inside = path.relative(ctx.location?.directory ?? ".", full(file))
           const short = inside.startsWith("..") || path.isAbsolute(inside) ? file : inside.replaceAll("\\", "/")
-          if (chat.unsaved >= UNSAVED) {
+          // Only during a big task with a to-do list, where one document after the other is read. For a normal question a closed
+          // file does more harm than good: a small AI then says that it could not see the text. The next page of a file is always open.
+          const closed = stage(chat).is === "work" && !chat.read.some((r) => r.file === file)
+          if (closed && chat.unsaved >= UNSAVED) {
             const messages = await ctx.session.context({ sessionID: event.sessionID }).catch(() => [])
             collect(chat, messages.data ?? messages)
           }
-          if (chat.unsaved >= UNSAVED) {
+          if (closed && chat.unsaved >= UNSAVED) {
             // The AI often opens several files in one step, so all of them wait, and the note tells it which ones.
             if (chat.refusedAt !== chat.step) chat.refused++
             chat.refusedAt = chat.step
             if (chat.refused <= REFUSALS) {
               chat.waiting.add(short)
+              steps.get(event.sessionID)?.undo() // it was refused, so opening it again is right
               return answer(`Not opened yet. First use the \`note\` tool: save what you still need from ${names(chat.read)}. Then open this file again.`)
             }
             Object.assign(chat, { unsaved: 0, refused: 0 })
@@ -509,12 +563,28 @@ export default {
       await save(sessionID, chat)
       if (is === "work") await tell(turn.plan.report ? "All points are done." : `Point ${now + 1} is ticked off. Go on with point ${now + 2}.`)
     }
+    const answered = async (sessionID) => {
+      const chat = await load(sessionID)
+      const messages = await ctx.session.context({ sessionID })
+      keep(chat, messages.data ?? messages)
+      await save(sessionID, chat)
+    }
     const stop = new AbortController()
     void (async () => {
       try {
         for await (const event of ctx.event.subscribe({ signal: stop.signal })) {
-          const id = event.type === "session.execution.succeeded" && event.data?.sessionID
-          if (id && known(id)) await next(id).catch(() => {})
+          const done = event.type === "session.execution.succeeded"
+          const back = event.type === "session.revert.committed" // also esc before the AI wrote anything: OpenCode takes the message back at once
+          const id = (done || back || event.type === "session.execution.interrupted") && event.data?.sessionID
+          if (!id || !known(id)) continue
+          if (back) {
+            const chat = await load(id)
+            drop(chat, event.data.to)
+            await save(id, chat)
+            continue
+          }
+          await answered(id).catch(() => {})
+          if (done) await next(id).catch(() => {})
         }
       } catch {}
     })()

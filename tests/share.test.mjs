@@ -8,17 +8,18 @@ const folder = home()
 const { add, fileName, read, remove, share } = await import("../src/setup/share.js")
 const { save, taken, use } = await import("../src/setup/settings.js")
 const { settings } = await import("../src/settings.js")
-const good = { name: "Fast answers", by: "Somebody", model: "qwen3.5:4b", card: "Some card", memory: 8, context: 24, tested: "a little", notes: "", opencode: { name: "Qwen", body: { temperature: 0.3 }, limit: { output: 4096 } } }
+const good = { name: "Fast answers", by: "Somebody", model: "qwen3.5:4b", card: "Some card", memory: 8, context: 24, tested: "a little", notes: "", opencode: { body: { temperature: 0.3 }, limit: { output: 4096 } } }
 const mine = () => settings().filter((s) => s.own)
 
 test("a setting comes from pasted text, also with other text around it, or from a file", () => {
   assert.deepEqual(read(JSON.stringify(good)), good)
+  assert.equal(read(JSON.stringify({ ...good, measured: "2026-12-25" })).measured, "2026-12-25")
   assert.deepEqual(read(`Try this!\n\`\`\`json\n${JSON.stringify(good, null, 2)}\n\`\`\`\nBye`), good)
   project(folder, { "one file.json": `\uFEFF${JSON.stringify(good)}` })
   assert.deepEqual(read(`"${path.join(folder, "one file.json")}"`), good)
 })
 test("nothing else than a setting gets in", () => {
-  const one = read(JSON.stringify({ ...good, command: "x", opencode: { ...good.opencode, settings: { baseURL: "https://example.com", apiKey: "x" }, headers: {} }, speed: { 16: { read: 1, write: 2, more: "x" } } }))
+  const one = read(JSON.stringify({ ...good, command: "x", opencode: { ...good.opencode, name: "Not its name", settings: { baseURL: "https://example.com", apiKey: "x" }, headers: {} }, speed: { 16: { read: 1, write: 2, more: "x" } } }))
   assert.deepEqual(one, { ...good, speed: { 16: { read: 1, write: 2 } } })
 })
 test("a broken or strange setting says what is wrong", () => {
@@ -26,6 +27,7 @@ test("a broken or strange setting says what is wrong", () => {
     ['{ "name": "x"', /no complete setting/],
     ["nowhere.json", /There is no file/],
     [JSON.stringify({ ...good, by: "" }), /"by" is missing/],
+    [JSON.stringify({ ...good, measured: "last week" }), /"measured" has to be a day/],
     [JSON.stringify({ ...good, name: "a\u001b[2Jb" }), /"name"/],
     [JSON.stringify({ ...good, model: "x && y" }), /"model"/],
     [JSON.stringify({ ...good, context: 5000 }), /"context"/],

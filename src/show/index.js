@@ -10,7 +10,8 @@ const JUNK = 0.05 // opened as text, a picture has 13-20 % unreadable signs, rea
 const UNUSED = "opencode_worktree_remove"
 const LOG = process.env.SHOW_LOG // for tests: write the path into this file and open nothing
 
-function open(file) {
+// A file or a folder, the way a double click does it
+export async function open(file) {
   if (LOG) return appendFileSync(LOG, `${file}\n`)
   return new Promise((done, failed) => {
     const [program, ...rest] = {
@@ -23,6 +24,15 @@ function open(file) {
   })
 }
 
+// What was opened since the user's last message. A small AI likes to open the same picture again and again.
+const chats = new Map()
+const chat = (id) => chats.get(id) ?? chats.set(id, { opened: new Set(), again: 0 }).get(id)
+export const opens = (file) => KINDS.includes(path.extname(file).slice(1).toLowerCase())
+export async function openFor(id, file) {
+  await open(file)
+  chat(id).opened.add(file)
+}
+
 function unreadable(text) {
   let odd = 0
   for (const c of text) if (c === "\uFFFD" || (c < " " && !"\t\r\n\x1b".includes(c))) odd++
@@ -32,6 +42,11 @@ function unreadable(text) {
 export default {
   id: "show",
   async setup(ctx) {
+    await ctx.session.hook("prompt", (event) => void chats.delete(event.sessionID))
+    await ctx.session.hook("context", (event) => {
+      // Without only this tool it goes on calling it. Without any tool it finishes with a sentence.
+      if (chats.get(event.sessionID)?.again >= 2) for (const name of Object.keys(event.tools)) delete event.tools[name]
+    })
     const show = {
       name: "show",
       description: "Open a file on the user's screen, for example a picture, a video or a document. Use it when the user wants to see something.",
@@ -43,14 +58,19 @@ export default {
         if (/^[\\/]{2}/.test(wanted)) throw new Error("Only files on this PC can be opened.")
         const file = await realpath(wanted).catch(() => { throw new Error(`There is no file ${wanted}. Find the right path with \`glob\` first.`) })
         if (!(await stat(file)).isFile()) throw new Error(`${file} is a folder. Choose one file in it.`)
-        if (!KINDS.includes(path.extname(file).slice(1).toLowerCase())) throw new Error(`This kind of file is not opened, because it could start a program. Tell the user where it is: ${file}`)
+        if (!opens(file)) throw new Error(`This kind of file is not opened, because it could start a program. Tell the user where it is: ${file}`)
+        const now = chat(context.sessionID)
+        if (now.opened.has(file)) {
+          now.again++
+          return { content: `${path.basename(file)} is already open, so it was not opened again. The user sees it. Finish your answer now.` }
+        }
         const inside = path.relative(await realpath(project), file)
         const ask = (action, resource, save) => ctx.permission.assert({ sessionID: context.sessionID, agent: context.agent, source: { type: "tool", messageID: context.messageID, id: context.id }, action, resources: [resource], save: [save] })
         const full = file.replaceAll("\\", "/")
         if (inside.startsWith("..") || path.isAbsolute(inside)) await ask("external_directory", full, `${path.posix.dirname(full)}/*`)
         await ask("show", full, "*")
-        await open(file)
-        return { content: `${path.basename(file)} is now open on the user's screen.` }
+        await openFor(context.sessionID, file)
+        return { content: `${path.basename(file)} is now open and the user sees it. This is done. Do not open it again. Open another file only if the user asked for more, otherwise finish with one short sentence.` }
       },
     }
     await ctx.tool.transform((editor) => {

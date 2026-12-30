@@ -6,11 +6,11 @@ body:
     id: what
     attributes:
       label: What happened?
-      description: A few words are enough. A screenshot helps.
+      description: "A few words are enough. A screenshot helps, but leave out names, folders and keys that nobody else should see."
     validations:
       required: true
   - type: input
     id: pc
     attributes:
       label: Your PC, if you know it
-      placeholder: "Windows 11, RTX 3060 with 12 GB, Qwen 3.5 4B"
+      placeholder: "Windows 11, RTX 3060 with 12 GB, OpenCode 2.6.7, Qwen 3.5 4B in llama.cpp"

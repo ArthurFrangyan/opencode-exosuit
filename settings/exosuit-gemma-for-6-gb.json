@@ -5,11 +5,10 @@
   "card": "NVIDIA GeForce RTX 2060",
   "memory": 6,
   "context": 32,
+  "measured": "2026-12-25",
   "tested": "only speed",
-  "notes": "Does not fit completely on the card, but still writes 30 tokens a second.",
+  "notes": "Answers right away. It does not fit completely on the card, but still writes 30 tokens a second.",
   "opencode": {
-    "name": "Gemma 4 E4B",
-    "settings": { "reasoningEffort": "none" },
     "limit": { "output": 4096 }
   },
   "speed": {

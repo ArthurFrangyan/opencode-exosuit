@@ -5,7 +5,7 @@ labels: [setting]
 body:
   - type: markdown
     attributes:
-      value: "In OpenCode: `/exosuit`, **Choose a setting**, go to yours and press `ctrl+e`. It tells you where the file is."
+      value: "In OpenCode: `/models`, **More ...**, **Shared settings ...**, go to yours and press `ctrl+e`. It tells you where the file is. Your model runs in llama.cpp? Then write its block from your settings file here, without folder names."
   - type: textarea
     id: file
     attributes:

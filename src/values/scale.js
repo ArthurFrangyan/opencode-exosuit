@@ -4,8 +4,9 @@ const CONTEXT = [12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024,
 const TEMPERATURE = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.5, 2]
 
 // Every step up to what the model can do. That end is always a step too, even if it is an odd number.
-export function contextSteps(most = 256) {
-  return most <= LEAST ? [most] : [...CONTEXT.filter((k) => k < most), most]
+// Undefined: nobody knows the end, so all steps are there. A number of ours would look like a fact.
+export function contextSteps(most = Infinity) {
+  return most === Infinity ? CONTEXT : most <= LEAST ? [most] : [...CONTEXT.filter((k) => k < most), most]
 }
 export const temperatureSteps = () => TEMPERATURE
 
@@ -36,7 +37,7 @@ export function readContext(text, most = Infinity) {
   const typed = Number(text.toLowerCase().replace(/k$/, ""))
   if (!text || !Number.isFinite(typed)) return { wrong: "Please type a number, for example 32" }
   // 32 and 32k mean the same. 32768 can only be meant in tokens
-  const k = typed > most && typed >= 2000 && !/k$/i.test(text) ? Math.round(typed / 1024) : Math.round(typed)
+  const k = typed > Math.min(most, CONTEXT.at(-1)) && typed >= 2000 && !/k$/i.test(text) ? Math.round(typed / 1024) : Math.round(typed)
   if (k > most) return { wrong: `This model can do ${most}k at most` }
   if (k < LEAST) return { wrong: `At least ${LEAST}k: OpenCode needs almost 10k for itself` }
   return { value: k }
@@ -52,10 +53,11 @@ export function readTemperature(text) {
   return { value: Math.round(typed * 100) / 100 }
 }
 
-export function feel(temperature) {
+// What a temperature does, compared with the usual one of this model. Undefined: nobody knows the usual one.
+export function feel(temperature, usual) {
   if (temperature === undefined) return "The model's own value is used"
-  if (temperature <= 0.3) return "Strict: for code, facts and files"
-  if (temperature <= 0.6) return "Balanced"
-  if (temperature <= 1) return "Creative: for stories and ideas"
-  return "Very free: answers can stop making sense"
+  if (usual === undefined) return "Lower: answers vary less. Higher: they vary more"
+  if (temperature === usual) return "The usual value"
+  if (temperature < usual) return "Lower than usual: answers vary less"
+  return temperature > 1 ? "Very high: answers can stop making sense" : "Higher than usual: answers vary more"
 }

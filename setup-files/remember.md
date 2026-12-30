@@ -1,6 +1,6 @@
 ---
 description: Save one fact, so it is known in later chats
-agent: build
+agent: manual
 ---
 Save this fact: $ARGUMENTS
 

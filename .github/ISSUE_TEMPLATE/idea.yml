@@ -1,0 +1,15 @@
+name: An idea
+description: Something is missing, or could be easier
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Which problem does it solve for you?
+      description: "What did you want to do, and what happened instead?"
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea, if you have one already

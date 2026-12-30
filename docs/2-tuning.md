@@ -1,15 +1,16 @@
 # 2. Tuning the model
 
-All numbers: Qwen 3.5 4B on an RTX 2060 with 6 GB ([how sure are they?](#about-the-numbers)). **Speeds belong to the card, so yours will be different.** `/exosuit` measures them.
+**Early numbers.** Qwen 3.5 4B on an RTX 2060 with 6 GB, first small tests of 24 and 25 December 2026. The right answers are hints and no proof: they will be measured again, all under the same conditions ([more about that](#about-the-numbers)). **Speeds belong to the card, so yours will be different.** **Speed** in `/models` measures them.
+
+**The temperature is not tuned.** Every model starts with the values its maker recommends, see [the four variants](3-useful.md#the-four-variants). An early test of 0.2 against 0.7 (27 and 23 of 32 answers right) was too small to say more than the maker.
 
 ## What helped
 
-| Setting | Compared with | Our choice | Result |
+| Setting | Compared with | Our choice | Result of the early test |
 |---|---|---|---|
 | Context | 16k | **32k** | the same speed, and it still fits on the card |
 | Tokens used before the first message | about 7,800 | **about 2,800** | tools that a small model does not need are off |
 | Reserve for shortening | OpenCode's default | **6,000** | chats are shortened much later |
-| Temperature | 0.7 | **0.2** | 27 instead of 23 of 32 answers correct |
 | Thinking | on, without a limit | **off** | 31 of 36 instead of 3 of 18 hard questions right |
 
 ### Context size and speed
@@ -35,7 +36,7 @@ Thinking makes the model better, **if somebody stops it**. Without a limit it ch
 | **stopped after 2,000** | **18 of 18** | **6 of 10** |
 | no limit | 3 of 18 | 3 of 10 |
 
-The limit is not in the plugins yet, it is still being tested. Until then the `thinking` variant has no limit.
+So every variant that thinks stops after 2,000 tokens. `/guards` changes this for all models, `/models` for one variant.
 
 ### Asking about documents
 
@@ -62,6 +63,6 @@ And if a fact was **not** in the document, the model said so 16 of 16 times in a
 
 ## About the numbers
 
-Small tests, often 10 to 48 questions, on one PC. One right answer more or less can be chance. They were made on 24 and 25 December 2026. If you get other results, please [tell us](../CONTRIBUTING.md).
+Small tests, often 10 to 48 questions, on one PC. One right answer more or less can be chance, and between two tests more than one thing was different. That is why `/models` and the files in [models/](../models) do not use them as proof. If you get other results, please [tell us](../CONTRIBUTING.md).
 
 Tip: plug the laptop in before you measure. On battery our card was 3 to 4 times slower.

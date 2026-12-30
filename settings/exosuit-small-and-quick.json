@@ -5,10 +5,15 @@
   "card": "NVIDIA GeForce RTX 2060",
   "memory": 6,
   "context": 16,
+  "measured": "2026-12-25",
   "tested": "only speed",
-  "notes": "Good for short chats. Weak with files.",
+  "notes": "For short chats. It gets no functions: in an early try it used none, and nobody has tried it again yet.",
   "opencode": {
-    "name": "Phi-4 Mini",
+    "capabilities": {
+      "tools": false,
+      "input": ["text"],
+      "output": ["text"]
+    },
     "limit": { "output": 4096 }
   },
   "speed": {

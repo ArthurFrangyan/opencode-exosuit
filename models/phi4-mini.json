@@ -1,0 +1,14 @@
+{
+  "model": "phi4-mini:latest",
+  "maker": "Microsoft",
+  "for": "maths, logic",
+  "about": "Made for small devices, maths and logic, says its maker. Best in English.",
+  "can": ["tools"],
+  "variants": {
+    "direct": { "temperature": 0, "from": "example" }
+  },
+  "packages": {
+    "3c168af1dea0a414299c7d9077e100ac763370e5a98b3c53801a958a47f0a5db": "ollama.com/library/phi4-mini:latest"
+  },
+  "sources": ["https://huggingface.co/microsoft/Phi-4-mini-instruct"]
+}

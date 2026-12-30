@@ -47,6 +47,8 @@ export const place = (setting) => path.join(OWN, `${setting.id.slice("my/".lengt
 // Writes the file into the Downloads folder. The notes are kept for the next time.
 export function share(setting, notes, folder = [path.join(os.homedir(), "Downloads"), os.homedir()].find(existsSync)) {
   const one = tidy({ ...setting, notes })
+  const wrong = problems(one)
+  if (wrong.length) throw new Error(`This setting cannot be shared yet: ${wrong.join(", ")}.`)
   const file = path.join(folder, fileName(one))
   if (existsSync(file)) {
     let old

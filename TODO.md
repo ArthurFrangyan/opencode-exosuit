@@ -1,43 +1,32 @@
 # To do
 
-One step at a time, from top to bottom. A step is done when it was tried on a real screen, not only in a test.
+What is missing, the most important first. What is done stands in the [changelog](CHANGELOG.md).
 
-## 1. Settings from inside OpenCode
+**You want to take one?** Say so in an [issue](../../issues), then nobody does it twice.
 
-- [x] Sliders for context and temperature: steps that grow, arrows, and typing a number
-- [x] Thinking: only the levels the model really has (Ollama knows them)
-- [ ] Levels by hand, for models where Ollama does not know them
-- [x] Working setting (every change, survives a restart) and saved setting (only with "save")
-- [x] Show which setting is in use, and if it was changed
-- [x] Two starting variants for a new setting: strict and creative. Say that they are only starting values
-- [x] Variants: see what they do, add, change, delete
-- [ ] `strict` and `creative` with numbers that fit the model, after the temperature test (0.2, 0.3, 0.7, and the maker's value)
-- [ ] "More values" for rarely used ones, such as the answer limit (4,096) and `top_p`
+## Where help is most welcome
 
-## 2. Sharing
+| | What | You need |
+|---|---|---|
+| 1 | **Try it on another PC**: AMD, Intel, Apple, Linux, Mac, more than 6 GB. [What we want to know](CONTRIBUTING.md#try-it-on-your-pc) | such a PC |
+| 2 | **A workflow for pictures** that everybody may use, with a small model and a free licence | ComfyUI |
+| 3 | **ComfyUI's desktop apps**: they are found, but nobody has run a job with one | the app |
+| 4 | **Pictures as input**: ask each model about a few pictures, and write into [models/](models) what came out | a model that can see |
+| 5 | **File check for more languages**, for example Python. JSON, JavaScript and TypeScript are there | JavaScript |
+| 6 | **Test questions that are harder**: things that stand in several places of a long text, see [samples/](samples) | patience |
+| 7 | **Facts about more models**, each with its source, see [models/](models/README.md) | a browser |
 
-- [x] One file per setting, with the name of the person
-- [x] Only harmless values are taken from other people's files
-- [x] Export: says where the file belongs
-- [x] Import: from a file or pasted text, shown before it is added
-- [ ] "Suggested" settings, chosen in the project. Favorites stay on the own PC
-- [x] Change or delete an own saved setting
+## What we work on
 
-## 3. Before the first upload
+- llama.cpp for new people: installing it and the first model from `/exosuit`, without writing a file by hand
+- **+ Add a model** and shared settings for llama.cpp too. So far both are only for Ollama
+- Measuring the numbers in [Tuning](docs/2-tuning.md) again, all under the same conditions
+- "Remove" in `/exosuit`, which brings your old settings back
 
-- [x] Replace `OWNER` with the GitHub name
-- [x] README: what `/exosuit` changes
-- [x] Try `install.ps1` on a PC where nothing is installed (GitHub does it on every change)
-- [x] Look for private words once more
+## Later
 
-## 4. Later
-
-- [ ] Start with the model that was used last. Now it is always the one from "Set up this PC", or the one in `opencode.json`
-- [ ] Stop thinking after about 2,000 tokens (18 instead of 3 of 18 hard questions right)
-- [ ] Guard against loops: the same file was read 25 times
-- [ ] Sort the settings by the memory of the graphics card, also for AMD, Intel and Mac
-- [ ] Context suggestions for other card sizes (only 6 GB is measured)
-- [ ] Search by meaning for long texts
-- [ ] Cut every kind of file at the right places, with a small rule card per file type
-- [ ] Harder test samples: connect several places in a story
-- [ ] Try it on Mac and Linux
+- Helpers: a second, short question to the same model, without more memory on the card
+- Search by meaning for long texts. Now it finds words
+- MCP servers on or off for a single model, as it is for skills
+- Online models for single chats: each chat says where it may be sent, with the terms of the service beside it
+- A line for exosuit in OpenCode's own `/settings`. Packages can not do that yet (OpenCode issue 19919)

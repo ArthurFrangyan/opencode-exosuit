@@ -3,6 +3,7 @@
 import { config, saveConfig } from "../config.js"
 import { backup, readJson, SETTINGS, writeJson } from "../home.js"
 import { OLLAMA } from "../ollama.js"
+import { LLAMA } from "../setup/place.js"
 
 const load = () => readJson(SETTINGS, {})
 const rule = (action, resource, effect) => ({ action, resource, effect })
@@ -26,6 +27,16 @@ const state = (settings) => {
 
 // true means: this service may go online
 export const online = () => state(load())
+
+// llama.cpp, or Ollama for a model that was switched to it, can come later than the lock. Without a rule of its own OpenCode would keep it out like an online service. A rule somebody wrote about it stays as it is.
+export function letIn(id = LLAMA) {
+  const settings = load()
+  const mine = rule("provider.use", id, "allow")
+  if (state(settings).models || !settings.providers?.[id] || !local(settings).includes(id)) return
+  if (settings.policies.some((p) => p.action === mine.action && p.resource === mine.resource)) return
+  backup()
+  writeJson(SETTINGS, { ...settings, policies: [...settings.policies, mine] })
+}
 
 export function save(change) {
   const settings = load()

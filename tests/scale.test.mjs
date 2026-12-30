@@ -37,3 +37,8 @@ test("typed temperatures", () => {
   assert.deepEqual(["0.35", "0,35", ".5", "1", "0"].map((t) => readTemperature(t).value), [0.35, 0.35, 0.5, 1, 0])
   assert.ok(["3", "", ".", "0..5"].every((t) => readTemperature(t).wrong))
 })
+
+test("without a known limit there is none of ours", () => {
+  assert.equal(contextSteps().at(-1), 8192)
+  assert.deepEqual(["384", "32768", "9000"].map((t) => readContext(t, undefined).value), [384, 32, undefined]) // 9000 tokens are too few for OpenCode
+})

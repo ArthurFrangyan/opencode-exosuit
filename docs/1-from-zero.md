@@ -1,5 +1,7 @@
 # 1. From zero to running
 
+This is the way with Ollama. For llama.cpp see [part 4](4-programs.md#llamacpp-instead-of-ollama).
+
 What we did on an empty Windows PC with a 6 GB card, and which problem each step solved. `install.ps1` does steps 1 to 5 for you.
 
 | Step | What | Why |

@@ -1,0 +1,14 @@
+{
+  "model": "ministral-3:3b",
+  "maker": "Mistral AI",
+  "for": "chat, short requests",
+  "about": "Made for chat and short instructions on small devices. Give it only a few tools, says its maker.",
+  "can": ["pictures", "tools"],
+  "variants": {
+    "direct": { "temperature": 0.1, "from": "maker" }
+  },
+  "packages": {
+    "910e4bf4e2338f181e99796d7452404e85c1b6bbbf8cd0bb094672cf9b6f2f22": "ollama.com/library/ministral-3:3b"
+  },
+  "sources": ["https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512"]
+}

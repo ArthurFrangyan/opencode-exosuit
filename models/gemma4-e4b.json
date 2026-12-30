@@ -1,0 +1,16 @@
+{
+  "model": "gemma4:e4b",
+  "maker": "Google",
+  "for": "stories, code, pictures",
+  "about": "Made for thinking, code, pictures and sound, says its maker. In most tests of one study its stories were rated higher than those of Qwen 3.5 9B.",
+  "can": ["pictures", "text", "screen", "sound", "video", "thinking", "tools"],
+  "variants": {
+    "direct": { "temperature": 1, "top_p": 0.95, "top_k": 64, "from": "maker" },
+    "thoughtful": { "from": "maker" }
+  },
+  "packages": {
+    "370c2879f17648d337b0ab4e208fdce348e24d1060064e93d7645daafd56d39c": "ollama.com/library/gemma4:e4b",
+    "df0fd4ee07072c607c29a0a1cb4f98918426cca12f45a2776bdd6ee6d09a4de3": "hf.co/unsloth/gemma-4-E4B-it-qat-GGUF:UD-Q4_K_XL"
+  },
+  "sources": ["https://huggingface.co/google/gemma-4-E4B-it", "https://arxiv.org/abs/2606.04095"]
+}

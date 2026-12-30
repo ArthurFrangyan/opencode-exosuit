@@ -1,0 +1,16 @@
+{
+  "model": "qwen3.5:4b",
+  "maker": "Alibaba",
+  "for": "code, tools, pictures",
+  "about": "Made for code, tools and pictures, says its maker. It can think first.",
+  "can": ["pictures", "text", "screen", "video", "thinking", "tools"],
+  "variants": {
+    "direct": { "temperature": 0.7, "top_p": 0.8, "top_k": 20, "presence_penalty": 1.5, "from": "maker" },
+    "thoughtful": { "temperature": 0.6, "top_p": 0.95, "presence_penalty": 0, "from": "maker" },
+    "exploratory": { "temperature": 1, "top_p": 0.95, "presence_penalty": 1.5, "from": "maker" }
+  },
+  "packages": {
+    "a9d0a3e1d8c91732a3812becd31f8d4a8ff57414903f226306069f0437e2ac50": "ollama.com/library/qwen3.5:4b"
+  },
+  "sources": ["https://huggingface.co/Qwen/Qwen3.5-4B"]
+}
