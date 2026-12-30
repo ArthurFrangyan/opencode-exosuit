@@ -20,11 +20,11 @@ function context(model, facts, here) {
   const steps = contextSteps(facts.most)
   const last = steps.at(-1)
   const k = roomFor(model, facts, steps, here)
-  const from = here.elsewhere ? undefined : numbers(model)
+  const from = here.elsewhere ? undefined : numbers(model, here)
   if (from && from.how !== "chosen") {
     const best = Math.min(recommend(from.sizes), last)
     const more = k > best && best === Math.max(...Object.keys(from.sizes).map(Number)) // only small sizes were measured, and all were fast
-    if (!more) return { value: best, from: from.how === "measured" ? "measured here" : "tested", why: why(model) }
+    if (!more) return { value: best, from: from.how === "measured" ? "measured here" : "tested", why: why(model, here) }
   }
   if (k) return { value: k, from: "calculated", why: `The biggest one that should fit completely${k === 64 ? ", up to 64k" : ""}. "t" measures it.` }
   return { value: Math.min(CAREFUL, last), from: "careful guess", why: "Nobody measured this model on such a card yet, so this is only the careful choice." }

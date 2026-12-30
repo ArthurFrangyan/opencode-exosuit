@@ -56,6 +56,7 @@ test("the best source wins, and the word behind the value names it", () => {
   const known = { ...QWEN, most: 256, levels, temperature: 1, thinking: "low" }
   const tested = suggest("qwen3.5:4b", known, six)
   assert.deepEqual([tested.temperature.value, tested.temperature.from, tested.context.from], [0.7, "maker's advice", "tested"], "only the speed was measured")
+  assert.equal(suggest("qwen3.5:4b", known, { memory: 0 }).context.from, "careful guess", "another PC's card does not use this card's speeds")
   const nobody = suggest("nobody:4b", known, six)
   assert.deepEqual([nobody.context.value, nobody.context.from], [32, "calculated"])
   assert.deepEqual([nobody.temperature.value, nobody.temperature.from], [1, "from the maker"])

@@ -93,7 +93,7 @@ async function ours() {
   return all.filter((_, i) => there[i])
 }
 async function runs({ pid, name }) {
-  const [command, ...options] = process.platform === "win32" ? ["tasklist", "/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"] : ["ps", "-p", String(pid), "-o", "comm="]
+  const [command, ...options] = process.platform === "win32" ? ["tasklist", "/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"] : ["ps", "-p", String(pid), "-o", "comm=", "-o", "args="]
   const { stdout } = await promisify(execFile)(command, options, { windowsHide: true }).catch(() => ({ stdout: "" }))
   return stdout.toLowerCase().includes(name.toLowerCase())
 }

@@ -6,12 +6,12 @@ const OWN = 3700 // tokens OpenCode needs for its own rules and tools
 const FREE = 6000 // tokens OpenCode keeps free ("compaction.buffer" in opencode.json)
 const CAREFUL = 16
 
-export const best = (id) => (numbers(id) ? recommend(numbers(id).sizes) : CAREFUL)
+export const best = (id, here) => (numbers(id, here) ? recommend(numbers(id, here).sizes) : CAREFUL)
 
-export function why(id) {
-  const from = numbers(id)
+export function why(id, here) {
+  const from = numbers(id, here)
   if (!from) return "This model was not measured on your graphics card yet, so this is only the careful choice. /exosuit can measure it."
-  const k = best(id)
+  const k = best(id, here)
   const next = Object.keys(from.sizes).map(Number).sort((a, b) => a - b).find((x) => x > k)
   const text = next ? `It is the biggest size that keeps the speed. ${next}k writes ${from.sizes[next].write} instead of ${from.sizes[k].write} tokens a second.` : Object.keys(from.sizes).length === 1 ? "Only this size was measured." : "Every measured size keeps the speed, and this is the biggest one."
   const source = { measured: "", chosen: ` Numbers from: ${from.card}.`, "same card": " Measured by someone with the same card.", "same memory": ` Measured on another card with the same memory (${from.card}). /exosuit can measure yours.` }

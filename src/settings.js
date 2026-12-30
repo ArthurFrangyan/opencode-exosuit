@@ -110,8 +110,7 @@ export function problems(s) {
 export const rank = (s) => (TESTED.includes(s.tested) ? TESTED.indexOf(s.tested) : TESTED.length)
 
 // The best setting for a model on this PC: same card first, then same memory, then the best tested one.
-export function bestFor(model) {
-  const here = card()
+export function bestFor(model, here = card()) {
   const far = (s) => (s.memory !== here.memory || !here.memory ? 2 : here.known && s.card === here.name ? 0 : 1)
   const [setting] = settings().filter((s) => s.model === model).sort((a, b) => far(a) - far(b) || rank(a) - rank(b))
   return setting && { setting, fits: far(setting) < 2 }
@@ -141,8 +140,7 @@ export function checked(model) {
 }
 
 // Which speeds count for a model, and how sure they are.
-export function numbers(model) {
-  const here = card()
+export function numbers(model, here = card()) {
   const own = measured(model)
   if (own) return { sizes: own, card: here.name, how: "measured", date: lastMeasured(model) }
   const all = settings().filter((s) => s.model === model && s.speed)

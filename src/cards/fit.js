@@ -40,8 +40,8 @@ export function need(facts, k) {
 export const SEEN = { measured: "measured here", "same card": "measured on the same card", "same memory": "measured on another card with the same memory" }
 
 // What was measured. For Gemma 4, Ollama 0.40 says that it needs less memory than its file is big. Such a number is left out.
-function measured(model, facts, k) {
-  const from = numbers(model)
+function measured(model, facts, k, here) {
+  const from = numbers(model, here)
   if (!from || from.how === "chosen") return
   const least = (weight(facts) ?? 0) * 0.8
   const all = Object.entries(from.sizes).map(([size, s]) => ({ k: Number(size), ...s })).filter((s) => s.total && s.total >= least)
@@ -53,7 +53,7 @@ function measured(model, facts, k) {
 
 // is: "all", "part", "big", "no card". Undefined: the card is not known
 export function fit(model, facts, k, here = pc(), normal = os.totalmem() / GB) {
-  const known = here.memory && !here.elsewhere && measured(model, facts, k)
+  const known = here.memory && !here.elsewhere && measured(model, facts, k, here)
   if (known) return known
   const total = need(facts, k)
   if (!total) return {}

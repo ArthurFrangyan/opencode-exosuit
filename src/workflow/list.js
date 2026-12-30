@@ -53,7 +53,7 @@ export function read(text) {
 
 export function workflows() {
   if (!existsSync(FOLDER)) return []
-  return readdirSync(FOLDER).flatMap((name) => {
+  return readdirSync(FOLDER).sort().flatMap((name) => {
     const folder = path.join(FOLDER, name)
     const file = path.join(folder, FILE)
     return existsSync(file) ? [{ ...read(readFileSync(file, "utf8")), name, folder, file }] : []
