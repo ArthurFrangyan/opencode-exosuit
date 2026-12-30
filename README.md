@@ -17,6 +17,20 @@ A small model forgets, repeats itself, and changes the wrong line. More rules in
 
 [All problems it solves](docs/3-useful.md#which-problems-it-solves), in one table.
 
+## Look inside
+
+**`/models`** — local and online models side by side, with what each one can do, its variants, context size, speed and guards in one place:
+
+![The /models window showing local Ollama models and an online provider on the left, and capabilities, variants, context, speed and guards on the right](docs/img/models.png)
+
+**`/exosuit`** — how everything is set right now, and the way to every part:
+
+![The /exosuit start page showing Setup, AI model, Modes, Notes, Workflows, Programs, Storage and Help](docs/img/exosuit.png)
+
+**`/exosuit` → Workflows** — jobs the AI can start for you; ← and → switch each one on or off:
+
+![The Workflows page inside /exosuit showing free-picture switched on and upscale switched off](docs/img/workflows.png)
+
 ## What you need
 
 | | We use it with | Should work, nobody has told us yet |
