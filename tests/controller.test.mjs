@@ -337,8 +337,11 @@ test("connected ComfyUI is explained to the AI and woken for shell commands that
   await w.run("session.context", { ...w.event, sessionID: "online", model: { providerID: "far", id: "x" }, system })
   assert.equal(system.length, 1, "added once")
   assert.match(system[0].text, new RegExp(`ComfyUI is connected at http://127\\.0\\.0\\.1:${port}`))
-  assert.match(system[0].text, /(?:use|call) ComfyUI directly with `shell`/i)
+  assert.match(system[0].text, /extras\/comfyui\/GUIDE\.md/)
+  assert.match(system[0].text, /object_info/)
   assert.match(system[0].text, /workflow\.md/)
+  const { PACKAGE } = await import("../src/home.js")
+  assert.equal(existsSync(path.join(PACKAGE, "extras", "comfyui", "GUIDE.md")), true, "bundled ComfyUI guide exists")
 
   await assert.rejects(w.run("tool.execute.before", { id: "wf1", sessionID: "online", tool: "webfetch", input: { url: `http://127.0.0.1:${port}/object_info` } }), /Do not use webfetch for ComfyUI/)
   await assert.rejects(w.run("tool.execute.before", { id: "st1", sessionID: "online", tool: "shell", input: { command: `python main.py --port ${port}` } }), /Do not start ComfyUI yourself/)

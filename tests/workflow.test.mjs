@@ -188,6 +188,27 @@ test("read accepts a leading title heading and blank lines between header keys",
   assert.equal(w.guide, "Extra guide text.")
 })
 
+test("execute.after warns when workflow.md run: script does not match the created script file", async () => {
+  const wfDir = path.join(folder, "home", "workflows", "mismatch-check")
+  const wfPath = path.join(wfDir, "workflow.md")
+  const pyPath = path.join(wfDir, "make_sdxl.py")
+  project(folder, { "home/workflows/mismatch-check/workflow.md": `about: test\nrun: ${NODE} script.py --prompt {prompt}\nneeds: nothing\nfields:\n  prompt: text\n` })
+  const e1 = { status: "completed", tool: "write", input: { path: wfPath }, result: { content: "ok" } }
+  await run("tool.execute.after", e1)
+  assert.match(e1.result.content[1].text, /"script\.py" in run: does not exist/)
+
+  project(folder, { "home/workflows/mismatch-check/make_sdxl.py": "print('hi')\n" })
+  const e2 = { status: "completed", tool: "write", input: { path: pyPath }, result: { content: "ok" } }
+  await run("tool.execute.after", e2)
+  assert.match(e2.result.content[1].text, /has "script\.py" in run:.*you wrote "make_sdxl\.py"/)
+
+  project(folder, { "home/workflows/mismatch-check/workflow.md": `about: test\nrun: ${NODE} make_sdxl.py --prompt {prompt}\nneeds: nothing\nfields:\n  prompt: text\n` })
+  const e3 = { status: "completed", tool: "edit", input: { path: wfPath }, result: { content: "ok" } }
+  await run("tool.execute.after", e3)
+  assert.equal(e3.result.content, "ok", "no warning once run: matches the script file")
+  keep(workflows().find((w) => w.name === "mismatch-check"), { off: true })
+})
+
 test("switching workflows off hides them from the AI, and adding a new one makes it appear on the next step", async () => {
   for (const w of workflows()) keep(w, { off: true })
   assert.equal(await sees(), undefined, "no workflow tool when all workflows are switched off")

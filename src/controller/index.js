@@ -7,7 +7,7 @@ import { comfyui } from "../engines/comfyui.js"
 import { connected } from "../engines/comfyui-connect.js"
 import { engineAt, engines } from "../engines/index.js"
 import { config } from "../config.js"
-import { readJson, SETTINGS } from "../home.js"
+import { PACKAGE, readJson, SETTINGS } from "../home.js"
 import { scripts } from "../modes/auto.js"
 import { FOLDER as WORKFLOWS } from "../workflow/list.js"
 import { asks } from "./asks.js"
@@ -186,6 +186,7 @@ async function here() {
 const LOOKS = /^\s*\(*\s*(get-(content|childitem|item|filehash)|gc|gci|cat|type|dir|ls|select-string|sls|findstr|grep|rg|head|tail|wc|more|test-path|(measure|select|sort|where|group)-object|git\s+(diff|log|show|status|blame|add|ls-files))\b/i
 const comfyPort = (how) => Number(how?.command?.[how.command.indexOf("--port") + 1 || how.command.length]) || 8188
 const slash = (file) => file.replaceAll("\\", "/")
+const COMFY_GUIDE = path.join(PACKAGE, "extras", "comfyui", "GUIDE.md")
 
 function usesComfyUI(command, cwd, port) {
   if (!command) return false
@@ -212,17 +213,16 @@ function comfyNote(how) {
   const curl = process.platform === "win32" ? "curl.exe" : "curl"
   const program = how.command?.[0]
   const rawPy = program && /python/i.test(path.basename(program)) ? slash(program) : undefined
-  const py = rawPy && (/\s/.test(rawPy) ? `"${rawPy}"` : rawPy)
   const shellPy = rawPy && (/\s/.test(rawPy) ? (process.platform === "win32" ? `& "${rawPy}"` : `"${rawPy}"`) : rawPy)
   return [
     how.waits
       ? `ComfyUI is connected at ${url} (the user has to open it once the first time; do not start ComfyUI yourself).`
-      : `ComfyUI is connected at ${url}. Never start ComfyUI yourself and never use \`webfetch\` for it: OpenCode opens ComfyUI automatically and manages the GPU whenever a \`shell\` command or script uses ${url} or \`COMFYUI_URL\`.`,
+      : `ComfyUI is connected at ${url}. Never start ComfyUI yourself and never use \`webfetch\` for ${url}: OpenCode opens ComfyUI automatically and manages the GPU whenever a \`shell\` command or script uses ${url} or \`COMFYUI_URL\`.`,
     shellPy && `Python with ComfyUI packages (run directly, not bare \`python\`): ${shellPy} script.py`,
-    "You may call ComfyUI directly with `shell` whether workflows are on or off, whenever no active workflow fits (if the user asks to generate something now, run it yourself via `shell` instead of only writing a script):",
-    `- List checkpoints: \`${curl} -s ${url}/object_info/CheckpointLoaderSimple\``,
-    `- Run a job: POST \`{"prompt": {...}}\` to \`${url}/prompt\`, poll \`${url}/history/{prompt_id}\`, download from \`${url}/view\`.`,
-    `Workflows folder (only when asked to save a reusable workflow, or for your own convenience): \`${slash(WORKFLOWS)}/<name>/workflow.md\` with \`about:\`, \`run: ${py ?? "python"} script.py --prompt {prompt}\`, \`needs: comfyui\`, \`fields:\` (indented \`prompt: ...\`), a blank line, and instructions (the script prints each finished file path on its own line).`,
+    "When to use what & when to dig deeper:",
+    "1. Active workflow fits every requirement -> call `workflow` with only `name` first to check its fields and limits, then run it.",
+    `2. No active workflow fits (workflows are off, or the user asks for a specific checkpoint, negative prompt, custom nodes, a new workflow, or how workflows/ComfyUI work) -> do not guess from memory: first \`read\` \`${slash(COMFY_GUIDE)}\` for the exact ComfyUI API recipe, \`workflow.md\` format, and official docs links, and query live \`${curl} -s ${url}/object_info/<NodeClass>\` (e.g. \`CheckpointLoaderSimple\`, \`KSampler\`) via \`shell\` to verify installed models and node inputs. If the user asks to generate something now, run it via \`shell\` instead of only writing a script.`,
+    `Workflows folder: ${slash(WORKFLOWS)}/<name>/workflow.md`,
   ].filter(Boolean).join("\n")
 }
 

@@ -2,7 +2,7 @@
 // The controller looks after the graphics card and the memory, so the AI only has to choose the workflow and fill in its fields.
 // It is a command on this PC, so the rules for commands count: every mode treats it as such.
 import { createHash } from "node:crypto"
-import { readFileSync, statSync } from "node:fs"
+import { existsSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import { config } from "../config.js"
 import { follow, withCard, withComfyUI } from "../controller/index.js"
@@ -19,7 +19,14 @@ import { refusal, wanted } from "./wish.js"
 const LONGEST = 6000 // signs of what the program wrote that the AI gets
 const SHORT = 60 // seconds. For a shorter run nobody misses how far it was
 const slash = (file) => file.replaceAll("\\", "/")
-const ABOUT = `Run one of the ready workflows below. Call it with only \`name\` first: then you get its instructions. If none of these workflows fits the task, you may use ComfyUI directly with \`shell\` (do not start ComfyUI itself; OpenCode opens it when your command uses its address) or add a new workflow in ${slash(FOLDER)}.`
+const ABOUT = `Run one of the ready workflows below. Call it with only \`name\` first: then you get its instructions, fields and limits (check this before assuming a workflow supports a specific model, negative prompt, or option). If none of these workflows fits every requirement, do not force it — use ComfyUI directly with \`shell\` (do not start ComfyUI itself; OpenCode opens it when your command uses its address) or add a new workflow in ${slash(FOLDER)}.`
+const SCRIPT_EXT = /\.(?:py|mjs|cjs|js|ts|ps1|sh)$/i
+const missingScript = (w) => {
+  for (const token of parts(w.run ?? "")) {
+    if (!token || token.includes("{") || !SCRIPT_EXT.test(token) || path.isAbsolute(token)) continue
+    if (!existsSync(path.resolve(w.folder, token))) return token
+  }
+}
 
 const fieldsOf = (w) => Object.keys(w.fields)
 const tail = (text) => (text.length > LONGEST ? `(the beginning is left out)\n${text.slice(-LONGEST)}` : text)
@@ -158,23 +165,42 @@ export default {
     await ctx.tool.hook("execute.after", (event) => {
       if (event.status !== "completed" || !["write", "edit"].includes(event.tool)) return
       const file = event.input?.path ?? event.input?.filePath
-      if (!file || path.basename(file).toLowerCase() !== "workflow.md") return
+      if (!file) return
+      const base = path.basename(file)
+      const isWf = base.toLowerCase() === "workflow.md"
+      const isScript = SCRIPT_EXT.test(base)
+      if (!isWf && !isScript) return
       const full = path.resolve(ctx.location?.directory ?? ".", file)
       const rel = path.relative(FOLDER, full)
       const inside = rel && !rel.startsWith("..") && !path.isAbsolute(rel) && rel.split(path.sep).length === 2
       const notes = []
-      if (!inside) notes.push(`Note: OpenCode only loads workflows from ${slash(FOLDER)}/<name>/workflow.md. Put workflow.md and its script there so it appears in the workflow tool.`)
-      try {
-        const w = read(readFileSync(full, "utf8"))
-        if (w.wrong.length) {
-          notes.push(
-            `workflow.md has a mistake: ${w.wrong.join("; ")}. Fix it now. Use plain key: value lines at the top (no # headings or code fences), then an empty line and instructions:\nabout: short description\nrun: <program> script.py --prompt {prompt}\nneeds: comfyui\nfields:\n  prompt: what goes in this field\n\nInstructions for the AI.`,
-          )
-        } else if (process.platform === "win32" && /^"?python(?:3)?(?:\.exe)?"?\s/i.test(w.run ?? "")) {
-          const py = connected()?.command?.[0]
-          if (py && /python/i.test(path.basename(py))) notes.push(`Note: on Windows bare python/python.exe may not work. Use ${slash(py)} in run: instead.`)
+      if (isWf) {
+        if (!inside) notes.push(`Note: OpenCode only loads workflows from ${slash(FOLDER)}/<name>/workflow.md. Put workflow.md and its script there so it appears in the workflow tool.`)
+        try {
+          const w = read(readFileSync(full, "utf8"))
+          if (w.wrong.length) {
+            notes.push(
+              `workflow.md has a mistake: ${w.wrong.join("; ")}. Fix it now. Use plain key: value lines at the top (no # headings or code fences), then an empty line and instructions:\nabout: short description\nrun: <program> script.py --prompt {prompt}\nneeds: comfyui\nfields:\n  prompt: what goes in this field\n\nInstructions for the AI.`,
+            )
+          } else {
+            if (process.platform === "win32" && /^"?python(?:3)?(?:\.exe)?"?\s/i.test(w.run ?? "")) {
+              const py = connected()?.command?.[0]
+              if (py && /python/i.test(path.basename(py))) notes.push(`Note: on Windows bare python/python.exe may not work. Use ${slash(py)} in run: instead.`)
+            }
+            const missing = inside && missingScript({ ...w, folder: path.dirname(full) })
+            if (missing) notes.push(`Note: "${missing}" in run: does not exist in ${slash(path.dirname(full))} yet. Create "${missing}" there, or update run: to match your script's exact file name.`)
+          }
+        } catch {}
+      } else if (inside) {
+        const wfPath = path.join(path.dirname(full), "workflow.md")
+        if (existsSync(wfPath)) {
+          try {
+            const w = read(readFileSync(wfPath, "utf8"))
+            const missing = !w.wrong.length && missingScript({ ...w, folder: path.dirname(full) })
+            if (missing) notes.push(`Note: workflow.md in this folder has "${missing}" in run:, which does not exist (you wrote "${base}"). Update run: in ${slash(wfPath)} so they match.`)
+          } catch {}
         }
-      } catch {}
+      }
       if (!notes.length) return
       const { content } = event.result ?? {}
       const text = notes.join("\n")

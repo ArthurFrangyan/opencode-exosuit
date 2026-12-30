@@ -54,6 +54,7 @@ Name the main thing first, then what surrounds it, then the light.
 - A small model often calls a tool with half of the information. Then it hears what is missing, and that nothing was started yet.
 - In `/exosuit`, **Workflows**, ← and → switch a workflow on or off. One that is off is hidden from the AI; when all are off, the `workflow` tool disappears.
 - Workflows do not restrict ComfyUI. When ComfyUI is connected, the AI can also talk to ComfyUI directly with `shell` (OpenCode opens it when a command or script uses its address) or write a new `workflow.md` in `workflows` for you.
+- When no active workflow fits, the AI can read our bundled local guide (`extras/comfyui/GUIDE.md`), inspect your installed models and node inputs directly via ComfyUI's `/object_info` endpoint, and refer to the [official ComfyUI server routes documentation](https://docs.comfy.org/development/comfyui-server/comms_routes).
 
 No workflow comes with the package yet: each one needs its own image model and nodes.
 
