@@ -179,6 +179,15 @@ test("one that hangs is ended after its time, with everything it started", async
   assert.ok(await isDead("hangs"))
 })
 
+test("read accepts a leading title heading and blank lines between header keys", () => {
+  const w = read("# My Workflow\n\nabout: makes photos\n\nrun: a.exe --prompt {prompt}\n\nneeds: comfyui\n\nfields:\n  prompt: what to draw\n\nExtra guide text.")
+  assert.deepEqual(w.wrong, [])
+  assert.equal(w.about, "makes photos")
+  assert.equal(w.needs, "comfyui")
+  assert.deepEqual(w.fields, { prompt: "what to draw" })
+  assert.equal(w.guide, "Extra guide text.")
+})
+
 test("switching workflows off hides them from the AI, and adding a new one makes it appear on the next step", async () => {
   for (const w of workflows()) keep(w, { off: true })
   assert.equal(await sees(), undefined, "no workflow tool when all workflows are switched off")

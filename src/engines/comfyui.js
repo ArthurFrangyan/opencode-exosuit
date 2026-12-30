@@ -46,7 +46,7 @@ export const comfyui = {
   leave: false, // it shall close itself, if we started it
   asked: undefined, // the person wants it closed, also if they opened it: "now", or "later" when its work is done
   run: undefined, // the number of its process. Another one: it was opened again
-  open: () => Date.now() - heard < QUIET,
+  open: () => Date.now() - heard < QUIET && (!comfyui.run || comfyui.run === 1 || there(comfyui.run)),
   address: () => place,
   // A workflow says every few seconds that it still needs ComfyUI. Between two of its orders ComfyUI has nothing to do, but must not close.
   need: (order) => void needs.set(order, Date.now()),
@@ -88,7 +88,10 @@ export const comfyui = {
     renew() // now it is closed
     const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(XDG_|OPENCODE)/.test(name))) // these belong to OpenCode
     const [program, ...options] = [...how.command, ...(how.command.includes("--disable-auto-launch") ? [] : ["--disable-auto-launch"])]
-    open(program, options, { cwd: how.folder, env: { ...env, ...how.env, EXOSUIT_STARTED: "1", EXOSUIT_HOME: HOME } }, () => (starting = -Infinity))
+    open(program, options, { cwd: how.folder, env: { ...env, ...how.env, EXOSUIT_STARTED: "1", EXOSUIT_HOME: HOME } }, () => {
+      starting = -Infinity
+      if (comfyui.started && (!comfyui.run || !there(comfyui.run))) heard = -Infinity
+    })
   },
   async busy() {
     return (await jobs()) > 0

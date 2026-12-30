@@ -6,11 +6,12 @@ import { readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import { config } from "../config.js"
 import { follow, withCard, withComfyUI } from "../controller/index.js"
+import { connected } from "../engines/comfyui-connect.js"
 import { scripts } from "../modes/auto.js"
 import { ours } from "../modes/list.js"
 import { load } from "../session-notes/chat.js"
 import { opens, openFor } from "../show/index.js"
-import { active, command, FOLDER, keep, kept, parts, workflows } from "./list.js"
+import { active, command, FOLDER, keep, kept, parts, read, workflows } from "./list.js"
 import { progress } from "./progress.js"
 import { start } from "./run.js"
 import { refusal, wanted } from "./wish.js"
@@ -154,6 +155,31 @@ export default {
         ].filter(Boolean).join("\n"),
       }
     }
+    await ctx.tool.hook("execute.after", (event) => {
+      if (event.status !== "completed" || !["write", "edit"].includes(event.tool)) return
+      const file = event.input?.path ?? event.input?.filePath
+      if (!file || path.basename(file).toLowerCase() !== "workflow.md") return
+      const full = path.resolve(ctx.location?.directory ?? ".", file)
+      const rel = path.relative(FOLDER, full)
+      const inside = rel && !rel.startsWith("..") && !path.isAbsolute(rel) && rel.split(path.sep).length === 2
+      const notes = []
+      if (!inside) notes.push(`Note: OpenCode only loads workflows from ${slash(FOLDER)}/<name>/workflow.md. Put workflow.md and its script there so it appears in the workflow tool.`)
+      try {
+        const w = read(readFileSync(full, "utf8"))
+        if (w.wrong.length) {
+          notes.push(
+            `workflow.md has a mistake: ${w.wrong.join("; ")}. Fix it now. Use plain key: value lines at the top (no # headings or code fences), then an empty line and instructions:\nabout: short description\nrun: <program> script.py --prompt {prompt}\nneeds: comfyui\nfields:\n  prompt: what goes in this field\n\nInstructions for the AI.`,
+          )
+        } else if (process.platform === "win32" && /^"?python(?:3)?(?:\.exe)?"?\s/i.test(w.run ?? "")) {
+          const py = connected()?.command?.[0]
+          if (py && /python/i.test(path.basename(py))) notes.push(`Note: on Windows bare python/python.exe may not work. Use ${slash(py)} in run: instead.`)
+        }
+      } catch {}
+      if (!notes.length) return
+      const { content } = event.result ?? {}
+      const text = notes.join("\n")
+      event.result = { ...event.result, content: [...(Array.isArray(content) ? content : content ? [{ type: "text", text: content }] : []), { type: "text", text }] }
+    })
     await ctx.tool.transform((editor) =>
       editor.add({
         name: "workflow",

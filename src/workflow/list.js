@@ -27,8 +27,11 @@ const OURS = ["name", "project"] // no fields can have these names
 const MANY = 10
 const HOLE = /\{([\w-]+)\}/g
 
+const HEAD_KEYS = new Set(["about", "run", "needs", "limit", "fields"])
+
 export function read(text) {
-  const [head, ...rest] = text.replaceAll("\r", "").replace(/^\s*(---\n)?/, "").split(/\n(?:---)?[ \t]*\n/)
+  const clean = text.replaceAll("\r", "").replace(/^\s*(---\n)?/, "")
+  const [head, ...rest] = clean.split(/\n(?:---)?[ \t]*\n/)
   const w = { needs: "card", fields: {}, guide: rest.join("\n\n").trim() }
   let inside
   for (const line of head.split("\n")) {
@@ -37,6 +40,25 @@ export function read(text) {
     if (space && inside) w.fields[key] = value
     else if ((inside = key === "fields")) continue
     else w[key] = value
+  }
+  // Small models often put a "# Title" line or blank lines between header keys; accept that when strict header missed "run:".
+  if (!w.run) {
+    const lines = clean.split("\n")
+    const alt = { needs: "card", fields: {} }
+    let inFields = false
+    let i = 0
+    for (; i < lines.length; i++) {
+      const line = lines[i]
+      if (!line.trim() || /^---[ \t]*$/.test(line)) continue
+      if (/^#\s+/.test(line) && !alt.about && !alt.run && !Object.keys(alt.fields).length) continue
+      const [, space, key, value] = /^(\s*)([\w-]+):\s*(.*?)\s*$/.exec(line) ?? []
+      if (space && inFields && key) alt.fields[key] = value
+      else if (!space && HEAD_KEYS.has(key)) {
+        inFields = key === "fields"
+        if (!inFields) alt[key] = value
+      } else break
+    }
+    if (alt.run) Object.assign(w, alt, { guide: lines.slice(i).join("\n").trim() })
   }
   if (w.limit !== undefined) w.limit = Number(w.limit)
   const holes = [...(w.run ?? "").matchAll(HOLE)].map(([, name]) => name).filter((name) => name !== "project")

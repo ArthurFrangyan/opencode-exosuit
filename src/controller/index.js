@@ -195,17 +195,34 @@ function usesComfyUI(command, cwd, port) {
   return scripts(command, cwd).some((s) => s.text && match.test(s.text))
 }
 
+function startsComfyUI(command, how) {
+  if (!command) return false
+  const active = command.split(/[|;&\n]+/).filter((part) => !LOOKS.test(part)).join("\n")
+  if (/(?:^|\s)-m\s+comfyui\b|\brun_(?:nvidia_gpu|cpu)\.bat\b/i.test(active)) return true
+  if (/\bmain\.py\b/i.test(active)) {
+    const folder = how?.folder && slash(how.folder).toLowerCase()
+    const norm = slash(active).toLowerCase()
+    if (/(?:--listen|--port)\b/.test(norm) || (folder && norm.includes(folder)) || /comfyui/i.test(norm)) return true
+  }
+  return false
+}
+
 function comfyNote(how) {
   const url = `http://127.0.0.1:${comfyPort(how)}`
+  const curl = process.platform === "win32" ? "curl.exe" : "curl"
   const program = how.command?.[0]
-  const py = program && /python/i.test(path.basename(program)) ? `"${slash(program)}"` : undefined
+  const rawPy = program && /python/i.test(path.basename(program)) ? slash(program) : undefined
+  const py = rawPy && (/\s/.test(rawPy) ? `"${rawPy}"` : rawPy)
+  const shellPy = rawPy && (/\s/.test(rawPy) ? (process.platform === "win32" ? `& "${rawPy}"` : `"${rawPy}"`) : rawPy)
   return [
     how.waits
       ? `ComfyUI is connected at ${url} (the user has to open it once the first time; do not start ComfyUI yourself).`
-      : `ComfyUI is connected at ${url}. Do not start ComfyUI yourself: OpenCode opens it by itself when a workflow or a \`shell\` command uses ${url} (or \`COMFYUI_URL\`), and looks after the graphics card.`,
-    py && `Python with ComfyUI packages: ${py}`,
-    "You may use ComfyUI directly with `shell` (for example `/object_info`, `/prompt`, `/history/{id}`) whenever no active workflow fits the task, whether workflows are on or off.",
-    `To save a reusable workflow for convenience, create \`${slash(WORKFLOWS)}/<name>/workflow.md\` with \`about:\`, \`run:\`, \`needs: comfyui\`, \`fields:\`, an empty line, and instructions (\`{project}\` is the open project folder; the script prints each finished file path on its own line). New workflows appear in \`workflow\` on the next step.`,
+      : `ComfyUI is connected at ${url}. Never start ComfyUI yourself and never use \`webfetch\` for it: OpenCode opens ComfyUI automatically and manages the GPU whenever a \`shell\` command or script uses ${url} or \`COMFYUI_URL\`.`,
+    shellPy && `Python with ComfyUI packages (run directly, not bare \`python\`): ${shellPy} script.py`,
+    "You may call ComfyUI directly with `shell` whether workflows are on or off, whenever no active workflow fits (if the user asks to generate something now, run it yourself via `shell` instead of only writing a script):",
+    `- List checkpoints: \`${curl} -s ${url}/object_info/CheckpointLoaderSimple\``,
+    `- Run a job: POST \`{"prompt": {...}}\` to \`${url}/prompt\`, poll \`${url}/history/{prompt_id}\`, download from \`${url}/view\`.`,
+    `Workflows folder (only when asked to save a reusable workflow, or for your own convenience): \`${slash(WORKFLOWS)}/<name>/workflow.md\` with \`about:\`, \`run: ${py ?? "python"} script.py --prompt {prompt}\`, \`needs: comfyui\`, \`fields:\` (indented \`prompt: ...\`), a blank line, and instructions (the script prints each finished file path on its own line).`,
   ].filter(Boolean).join("\n")
 }
 
@@ -491,12 +508,26 @@ export default {
       void card.done(one.order)
     }
     await ctx.tool.hook("execute.before", async (event) => {
-      if (event.tool !== "shell") return
       const how = connected()
-      if (!how || how.gone || how.waits || !settings().start) return
+      if (!how || how.gone) return
+      const port = comfyPort(how)
+      const url = `http://127.0.0.1:${port}`
+      const curl = process.platform === "win32" ? "curl.exe" : "curl"
+      if (event.tool === "webfetch") {
+        const target = String(event.input?.url ?? "")
+        if (new RegExp(`\\b(?:127\\.0\\.0\\.1|localhost):${port}\\b`, "i").test(target)) {
+          throw new Error(`Do not use webfetch for ComfyUI. Use shell instead (OpenCode opens ComfyUI automatically when shell talks to ${url}, for example: ${curl} -s ${url}/object_info/CheckpointLoaderSimple).`)
+        }
+        return
+      }
+      if (event.tool !== "shell") return
       const command = String(event.input?.command ?? "")
+      if (startsComfyUI(command, how)) {
+        throw new Error(`Do not start ComfyUI yourself. OpenCode opens ComfyUI automatically when a shell command talks to ${url} (or COMFYUI_URL), for example: ${curl} -s ${url}/object_info/CheckpointLoaderSimple`)
+      }
+      if (how.waits || !settings().start) return
       const cwd = path.resolve(project, event.input?.workdir ?? ".")
-      if (!usesComfyUI(command, cwd, comfyPort(how))) return
+      if (!usesComfyUI(command, cwd, port)) return
       const order = `${process.pid}-${++count}`
       const entry = { sessionID: event.sessionID, order, stop: new AbortController() }
       shellOrders.set(event.id, entry)

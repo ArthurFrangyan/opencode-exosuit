@@ -337,8 +337,12 @@ test("connected ComfyUI is explained to the AI and woken for shell commands that
   await w.run("session.context", { ...w.event, sessionID: "online", model: { providerID: "far", id: "x" }, system })
   assert.equal(system.length, 1, "added once")
   assert.match(system[0].text, new RegExp(`ComfyUI is connected at http://127\\.0\\.0\\.1:${port}`))
-  assert.match(system[0].text, /use ComfyUI directly with `shell`/i)
+  assert.match(system[0].text, /(?:use|call) ComfyUI directly with `shell`/i)
   assert.match(system[0].text, /workflow\.md/)
+
+  await assert.rejects(w.run("tool.execute.before", { id: "wf1", sessionID: "online", tool: "webfetch", input: { url: `http://127.0.0.1:${port}/object_info` } }), /Do not use webfetch for ComfyUI/)
+  await assert.rejects(w.run("tool.execute.before", { id: "st1", sessionID: "online", tool: "shell", input: { command: `python main.py --port ${port}` } }), /Do not start ComfyUI yourself/)
+  await assert.rejects(w.run("tool.execute.before", { id: "st2", sessionID: "online", tool: "shell", input: { command: "python -m comfyui.main --listen 127.0.0.1" } }), /Do not start ComfyUI yourself/)
 
   project(folder, { "run_comfy.py": `import urllib.request\nurllib.request.urlopen("http://127.0.0.1:${port}/prompt")\n` })
   await w.run("tool.execute.before", { id: "s1", sessionID: "online", tool: "shell", input: { command: `rg 127.0.0.1:${port} .` } })
