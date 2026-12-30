@@ -70,6 +70,14 @@ test("programs: ComfyUI in every state, and its ways to open in words", () => {
   assert.equal(wayOf({ name: "run_my_card.bat", options: ["--windows-standalone-build", "--lowvram"] }), "Graphics card, saves memory", "a file with a name of its own")
   assert.equal(wayOf({ options: ["--listen"] }, [gpu, { options: ["--listen"] }]), "the way it is open now")
   assert.equal(see(programs({ llama: { on: true, model: "a", name: "Qwen3.5-4B Q4_K_M" }, comfy: {} }))["llama.cpp"], "runs, Qwen3.5-4B Q4_K_M")
+
+  const manualOn = programs({ ollama: { on: true }, comfy: { how, on: true, auto: true }, card: { has: "comfyui", waiting: ["llama"] } })
+  assert.deepEqual(see(manualOn), { Ollama: "runs, no model loaded", ComfyUI: "connected, runs", "Auto-start": "on", "Graphics card": "ComfyUI, 1 waiting", "End everything ...": "" })
+  assert.equal(manualOn.find((l) => l.key === "auto").allNotes.length, 2)
+  assert.equal(manualOn.find((l) => l.key === "card").allNotes.length, 2)
+  const manualOff = programs({ ollama: { on: true }, comfy: { how, on: false, auto: false }, card: {} })
+  assert.equal(see(manualOff)["Auto-start"], "off")
+  assert.equal(see(manualOff)["Graphics card"], "free")
 })
 
 test("storage: how many models, how large, and where", () => {

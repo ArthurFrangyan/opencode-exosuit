@@ -7,7 +7,7 @@ import { comfyui } from "../engines/comfyui.js"
 import { connected } from "../engines/comfyui-connect.js"
 import { engineAt, engines } from "../engines/index.js"
 import { config } from "../config.js"
-import { PACKAGE, readJson, SETTINGS } from "../home.js"
+import { readJson, SETTINGS } from "../home.js"
 import { scripts } from "../modes/auto.js"
 import { FOLDER as WORKFLOWS } from "../workflow/list.js"
 import { asks } from "./asks.js"
@@ -153,6 +153,29 @@ const card = line({
     await comfyui.start()
     return { open: comfyui.open() && comfyui.asked !== "now", address: comfyui.address() } // it may be closing right now
   },
+  // Manual escape hatches for /exosuit -> Programs
+  async freeOne({ id }) {
+    if (!Object.hasOwn(programs, id)) throw new Error("Unknown program.")
+    await programs[id].free()
+    return { ok: true }
+  },
+  async comfyManual({ action }) {
+    if (action === "start") {
+      await comfyui.start()
+      for (let i = 0; i < 6 && !comfyui.open(); i++) await sleep(250)
+      return { open: comfyui.open(), starting: !comfyui.open() }
+    }
+    if (action === "stop") {
+      comfyui.leave = true
+      return await comfyui.close({ manual: true })
+    }
+    throw new Error("Unknown action.")
+  },
+  resetTurn() {
+    waits.clear()
+    cards.reset()
+    return { ...cards.state(), comfyui: comfyui.open() }
+  },
 })
 let users = 0 // folders that are open in this OpenCode
 let count = 0
@@ -186,7 +209,6 @@ async function here() {
 const LOOKS = /^\s*\(*\s*(get-(content|childitem|item|filehash)|gc|gci|cat|type|dir|ls|select-string|sls|findstr|grep|rg|head|tail|wc|more|test-path|(measure|select|sort|where|group)-object|git\s+(diff|log|show|status|blame|add|ls-files))\b/i
 const comfyPort = (how) => Number(how?.command?.[how.command.indexOf("--port") + 1 || how.command.length]) || 8188
 const slash = (file) => file.replaceAll("\\", "/")
-const COMFY_GUIDE = path.join(PACKAGE, "extras", "comfyui", "GUIDE.md")
 
 function usesComfyUI(command, cwd, port) {
   if (!command) return false
@@ -217,12 +239,9 @@ function comfyNote(how) {
   return [
     how.waits
       ? `ComfyUI is connected at ${url} (the user has to open it once the first time; do not start ComfyUI yourself).`
-      : `ComfyUI is connected at ${url}. Never start ComfyUI yourself and never use \`webfetch\` for ${url}: OpenCode opens ComfyUI automatically and manages the GPU whenever a \`shell\` command or script uses ${url} or \`COMFYUI_URL\`.`,
+      : `ComfyUI is connected at ${url}. Never start ComfyUI yourself and never use \`webfetch\` for ${url}: OpenCode opens ComfyUI automatically and manages GPU turns whenever a workflow or \`shell\` command uses ${url} or \`COMFYUI_URL\`.`,
     shellPy && `Python with ComfyUI packages (run directly, not bare \`python\`): ${shellPy} script.py`,
-    "When to use what & when to dig deeper:",
-    "1. Active workflow fits every requirement -> call `workflow` with only `name` first to check its fields and limits, then run it.",
-    `2. No active workflow fits (workflows are off, or the user asks for a specific checkpoint, negative prompt, custom nodes, a new workflow, or how workflows/ComfyUI work) -> do not guess from memory: first \`read\` \`${slash(COMFY_GUIDE)}\` for the exact ComfyUI API recipe, \`workflow.md\` format, and official docs links, and query live \`${curl} -s ${url}/object_info/<NodeClass>\` (e.g. \`CheckpointLoaderSimple\`, \`KSampler\`) via \`shell\` to verify installed models and node inputs. If the user asks to generate something now, run it via \`shell\` instead of only writing a script.`,
-    `Workflows folder: ${slash(WORKFLOWS)}/<name>/workflow.md`,
+    `Inspect installed models and node inputs live via \`shell\`: \`${curl} -s ${url}/object_info/<NodeClass>\` · Workflows folder: \`${slash(WORKFLOWS)}/<name>/workflow.md\`.`,
   ].filter(Boolean).join("\n")
 }
 

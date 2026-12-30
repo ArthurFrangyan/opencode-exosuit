@@ -2,7 +2,8 @@
 import { createSignal } from "solid-js"
 import { readFileSync } from "node:fs"
 import path from "node:path"
-import { saveConfig } from "../config.js"
+import { config, saveConfig } from "../config.js"
+import { clearTurn, controlComfy, unloadProgram } from "../controller/manual.js"
 import { connected, disconnect, find, place } from "../engines/comfyui-connect.js"
 import { check, moveTo, used } from "../folders/move.js"
 import { files, programs as inUse, use } from "../folders/places.js"
@@ -39,7 +40,7 @@ export async function openStart(context, { careful, setUp }) {
   const todo = await missing()
   const uses = inUse()
   const how = connected()
-  const [state, setState] = createSignal({ ...quick(context), runs: { llama: uses.llama, ollama: uses.ollama, comfy: {} }, models: {}, comfy: { how, looking: (!how || how.gone) && homeNow() === HOME } })
+  const [state, setState] = createSignal({ ...quick(context), runs: { llama: uses.llama, ollama: uses.ollama, comfy: {} }, models: {}, comfy: { how, auto: config().comfyui?.start !== false, looking: (!how || how.gone) && homeNow() === HOME } })
   const more = (part) => setState((now) => ({ ...now, ...part }))
   const comfy = (part) => setState((now) => ({ ...now, comfy: { ...now.comfy, ...part } }))
   const say = (text, variant, duration) => tell(context, text, variant, duration)
@@ -173,22 +174,60 @@ export async function openStart(context, { careful, setUp }) {
     })
   }
   const moved = () => homeNow() !== HOME // the connection went to the new place already
+  const unload = (id, label, isOn) => ({
+    does: "Unload",
+    key: "ctrl+u",
+    run: safe(() => {
+      if (!isOn()) return say(`${label} is not running.`, "info")
+      say(`Unloading ${label} …`, "info")
+      void unloadProgram(id).then(
+        () => runs().then((now) => (more({ runs: now }), say(`${label} unloaded from the graphics card.`, "success"))),
+        (error) => say(error.message, "warning"),
+      )
+    }),
+  })
   const comfyDoes = () => {
     const { how, found = [], looking } = state().comfy
     if (moved()) return {}
     const other = { does: "Other folder", key: "ctrl+e", run: safe(() => forComfy()) }
-    if (how && !how.gone) return { ...folder(path.dirname(how.nodes)), more: [other, { does: "Disconnect", key: "del", run: safe(off) }] }
+    if (how && !how.gone) return { ...folder(path.dirname(how.nodes)), more: [unload("comfyui", "ComfyUI", () => state().runs.comfy?.on), other, { does: "Disconnect", key: "del", run: safe(off) }] }
     const again = looking ? [] : [{ does: "Search again", key: "ctrl+r", run: () => void search() }]
     if (found.length === 1) return { ...enter("Connect", () => say(connect(found[0]), "success", 20000)), more: [other, ...again] }
     return { ...enter("Choose folder", () => forComfy()), more: again }
   }
-  const ran = page("Programs", () => programs({ ...state().runs, comfy: { ...state().comfy, on: state().runs.comfy.on, moved: moved() } }), {
-    llama: (l) => folder(l.path),
+  const ran = page("Programs", () => programs({ ...state().runs, comfy: { ...state().comfy, on: state().runs.comfy.on, auto: state().parts.controller ? state().comfy.auto : undefined, moved: moved() }, card: state().parts.controller ? (state().runs.card ?? {}) : undefined }), {
+    llama: (l) => ({ ...folder(l.path), more: [unload("llama", "llama.cpp", () => state().runs.llama?.on)] }),
+    ollama: () => ({ more: [unload("ollama", "Ollama", () => state().runs.ollama?.on)] }),
     comfy: comfyDoes,
+    auto: () => ({
+      turn: safe(() => {
+        const next = !(config().comfyui?.start !== false)
+        saveConfig({ comfyui: { ...config().comfyui, start: next } })
+        comfy({ auto: next })
+      }),
+      ...enter(state().runs.comfy?.on ? "Stop" : "Start", () => {
+        const stopping = Boolean(state().runs.comfy?.on)
+        say(stopping ? "Stopping ComfyUI …" : "Starting ComfyUI …", "info")
+        void controlComfy(stopping ? "stop" : "start").then(
+          (res) => runs().then((now) => {
+            more({ runs: now })
+            if (stopping) say(res.closed ? "ComfyUI stopped." : `ComfyUI did not stop: ${res.reason ?? "still open"}.`, res.closed ? "success" : "warning")
+            else say(res.open ? "ComfyUI is open." : "ComfyUI is starting in the background …", res.open ? "success" : "info")
+          }),
+          (error) => say(error.message, "warning"),
+        )
+      }),
+    }),
     way: () => {
       const { here, at } = state().comfy
       return here.starts.length > 1 ? { turn: safe((by) => void connect(here, here.starts[(at + by + here.starts.length) % here.starts.length])) } : {}
     },
+    card: () => enter("Reset", () => {
+      void clearTurn().then(
+        () => runs().then((now) => (more({ runs: now }), say("Graphics card turn lock cleared.", "success"))),
+        (error) => say(error.message, "warning"),
+      )
+    }),
     end: to((back) => void openShutdown(context, back)),
   }, () => first("programs"))
 

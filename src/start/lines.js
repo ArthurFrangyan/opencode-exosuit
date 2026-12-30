@@ -102,10 +102,12 @@ export function wayOf(start, starts = [start]) {
   return starts.filter((s) => way(s) === said).length > 1 ? (start.name ?? "the way it is open now") : said
 }
 
+const WHO = { llama: "llama.cpp", ollama: "Ollama", comfyui: "ComfyUI", script: "workflow" }
 const running = (p, words) => (p.on === undefined ? WAIT : !p.on ? "not running" : p.model ? `runs, ${p.name ?? p.model}` : words)
 //   llama, ollama   { on, model, folder }, undefined: not used. on: undefined as long as nobody knows
-//   comfy           { how, here, found, looking, on, moved }: how: connected(), here: its place with the ways to open it, found: the ones on this PC, moved: our files go to another place first
-export function programs({ llama, ollama, comfy }) {
+//   comfy           { how, here, found, looking, on, moved, auto }: how: connected(), here: its place with the ways to open it, found: the ones on this PC, moved: our files go to another place first
+//   card            { has, moving, waiting }, undefined if controller is off or omitted
+export function programs({ llama, ollama, comfy, card }) {
   const { how, here, found = [], looking, moved } = comfy
   const there = how && !how.gone
   const folder = how && path.dirname(how.nodes)
@@ -115,15 +117,36 @@ export function programs({ llama, ollama, comfy }) {
   if (ollama) list.push({ key: "ollama", name: "Ollama", value: running(ollama, "runs, no model loaded"), notes: ["It can run an AI too. Other programs may use it as well, so OpenCode never closes it."] })
   if (moved) list.push({ key: "comfy", name: "ComfyUI", value: how ? "connected" : "not connected", path: folder, notes: ["Open OpenCode again before you change this."] })
   else if (there) list.push({ key: "comfy", name: "ComfyUI", value: `connected${comfy.on ? ", runs" : ""}`, path: folder, notes: [how.waits ? "Open it once the way you always do. After that OpenCode opens it by itself." : "OpenCode opens it by itself when a workflow needs it."] })
-  else
+  else {
+    const at = one && found.length === 1 ? one.folder : how ? folder : undefined
+    const foundNote = "It runs workflows, for example for pictures and videos. Connect it, then OpenCode opens it by itself when a workflow needs it."
     list.push({
-      key: "comfy", name: "ComfyUI", value: one ? (found.length > 1 ? `${found.length} found, not connected` : "found, not connected") : looking ? "looking for it …" : how ? "not there any more" : "not found", path: one && found.length === 1 ? one.folder : how ? folder : undefined,
-      notes: [one ? "It runs workflows, for example for pictures and videos. Connect it, then OpenCode opens it by itself when a workflow needs it." : looking ? "Looking on this PC. You can also show where it is." : "It runs workflows, for example for pictures and videos, and is free: comfy.org. If you have it, show where it is."],
+      key: "comfy", name: "ComfyUI", value: one ? (found.length > 1 ? `${found.length} found, not connected` : "found, not connected") : looking ? "looking for it …" : how ? "not there any more" : "not found", path: at,
+      notes: [one ? foundNote : looking ? "Looking on this PC. You can also show where it is." : "It runs workflows, for example for pictures and videos, and is free: comfy.org. If you have it, show where it is."],
+      ...(!at && { allNotes: [["x", foundNote]] }),
     })
+  }
+  if (!moved && there && !how.waits && comfy.auto !== undefined) {
+    const autoNotes = [
+      ["OpenCode opens ComfyUI by itself when a workflow or command needs it. Enter opens or closes it now."],
+      ["OpenCode will not open ComfyUI by itself. Enter opens or closes it here by hand."],
+    ]
+    list.push({ key: "auto", name: "  Auto-start", value: comfy.auto ? "on" : "off", notes: autoNotes[comfy.auto ? 0 : 1], allNotes: autoNotes })
+  }
   if (!moved && there && here?.starts.length) {
     const { starts } = here
     const start = starts[comfy.at ?? 0]
     list.push({ key: "way", name: "  Works on", value: wayOf(start, starts), count: starts.length > 1 ? `${(comfy.at ?? 0) + 1}/${starts.length}` : "", notes: [[start.name && `It is opened with ${start.name}.`, start.options.length && `Options: ${start.options.join(" ")}`].filter(Boolean).join(" ") || "The way it was open when it was connected."] })
+  }
+  if (card !== undefined) {
+    const holder = card.has && (WHO[card.has] ?? card.has)
+    const waitCount = card.waiting?.length ?? 0
+    const cardValue = card.moving ? "changing hands …" : holder ? `${holder}${waitCount ? `, ${waitCount} waiting` : ""}` : waitCount ? `${waitCount} waiting` : "free"
+    const cardNotes = [
+      ["No program holds the turn lock right now. Enter clears it if something ever gets stuck."],
+      ["Clears a stuck turn lock if a program crashed or hung. Running programs stay open."],
+    ]
+    list.push({ key: "card", name: "Graphics card", value: cardValue, notes: cardNotes[holder || waitCount || card.moving ? 1 : 0], allNotes: cardNotes })
   }
   list.push({ key: "end", gap: true, name: "End everything ...", value: "", notes: ["Closes OpenCode and every program it opened. You are asked first."] })
   return list

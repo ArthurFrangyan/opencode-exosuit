@@ -30,6 +30,9 @@ export function asks(now = Date.now) {
     end(order) {
       if (all.delete(order)) over.set(order, now())
     },
+    clear() {
+      all.clear()
+    },
     // "start" or "back", for everything on this card
     choose: (id, what) => together(id).forEach((a) => (a.said = what)),
     // May this window open the options by itself? One window for each card, as long as it is open.

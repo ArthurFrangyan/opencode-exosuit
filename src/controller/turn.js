@@ -75,5 +75,13 @@ export function turn(programs, now = Date.now) {
     return list.slice(0, Math.max(0, at)).filter(([, w]) => w.name !== list[at][1].name).length
   }
 
-  return { want, done: end, before, has: (order) => orders.has(order), state: () => ({ has, moving: !!moving, orders: orders.size, waiting: [...waiting.values()].map((w) => w.name) }) }
+  function reset() {
+    orders.clear()
+    waiting.clear()
+    has = undefined
+    last = -Infinity
+    idle = 0
+  }
+
+  return { want, done: end, before, reset, has: (order) => orders.has(order), state: () => ({ has, moving: !!moving, orders: orders.size, waiting: [...waiting.values()].map((w) => w.name) }) }
 }

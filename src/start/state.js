@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statfsSync } from "node:fs"
 import path from "node:path"
 import { isDeepStrictEqual } from "node:util"
 import { config } from "../config.js"
+import { ask as askCard } from "../controller/line.js"
 import { connected } from "../engines/comfyui-connect.js"
 import { llama } from "../engines/llama.js"
 import { ollama } from "../engines/ollama.js"
@@ -70,9 +71,14 @@ export async function runs() {
     const now = await engine.state().catch(() => undefined)
     return { on: Boolean(now), model: now?.model, name: now?.model && nameOf(now.model) }
   }
-  const [one, two, all] = await Promise.all([ask(uses.llama, llama), ask(uses.ollama, ollama), config().parts.controller ? running().catch(() => []) : []])
+  const [one, two, all, card] = await Promise.all([
+    ask(uses.llama, llama),
+    ask(uses.ollama, ollama),
+    config().parts.controller ? running().catch(() => []) : [],
+    config().parts.controller ? askCard("state").catch(() => undefined) : undefined,
+  ])
   const program = config().llama?.program
-  return { llama: one && { ...one, folder: program && path.dirname(program) }, ollama: two, comfy: { on: all.some((p) => p.id === "comfyui") } }
+  return { llama: one && { ...one, folder: program && path.dirname(program) }, ollama: two, comfy: { on: Boolean(card?.comfyui || all.some((p) => p.id === "comfyui")) }, card }
 }
 
 // The models on this PC: how many, how large, and where

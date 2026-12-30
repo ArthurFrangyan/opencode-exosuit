@@ -117,13 +117,13 @@ export const comfyui = {
     if (comfyui.open()) return { working: Math.max(await jobs(), comfyui.needed() ? 1 : 0) }
     if (Date.now() - starting < STARTS) return { working: 0, loading: true }
   },
-  // For "End everything". Only one that we opened: who started it decides
-  async close() {
+  // For "End everything" and manual Stop in /exosuit -> Programs. During /shutdown, one that the person opened stays open.
+  async close({ manual = false } = {}) {
     if (!comfyui.open()) return Date.now() - starting < STARTS ? { closed: false, reason: "it is still opening. It closes itself after a minute" } : { closed: true }
-    if (!comfyui.started) return { closed: false, reason: "you opened it yourself" }
+    if (!comfyui.started && !manual) return { closed: false, reason: "you opened it yourself" }
     const { run } = comfyui
     comfyui.asked = "now"
-    for (const end = Date.now() + ENDS; Date.now() < end; await sleep(200)) if (!there(run)) return (heard = -Infinity), { closed: true }
+    for (const end = Date.now() + ENDS; Date.now() < end; await sleep(200)) if (!run || run === 1 || !there(run)) return (heard = -Infinity), { closed: true }
     return { closed: false, reason: "it does not end" }
   },
   async free() {
