@@ -21,7 +21,7 @@ A small model forgets, repeats itself, and changes the wrong line. More rules in
 
 **`/models`** — local and online models side by side, with what each one can do, its variants, context size, speed and guards in one place:
 
-![The /models window showing local Ollama models and an online provider on the left, and capabilities, variants, context, speed and guards on the right](docs/img/models.png)
+![The /models window showing local Ollama models and OpenCode's free online models on the left, and capabilities, variants, context, speed and guards on the right](docs/img/models.png)
 
 **`/exosuit`** — how everything is set right now, and the way to every part:
 
