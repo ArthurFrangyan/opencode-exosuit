@@ -100,7 +100,25 @@ function unknown(command) {
   }
 }
 
-const EXE = /(?<![\\/\w.])(where|git|python|py|node|cmd|powershell|pwsh|findstr)\.exe\b/gi // the same as without .exe
+const EXE = /(?<![\\/\w.])(where|git|python|py|node|cmd|powershell|pwsh|findstr|curl)\.exe\b/gi // the same as without .exe
+const LOOPBACK_URL = /\bhttps?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:\/[^\s'"`|;&<>()]*)?(?=[\s'"`|;&<>()]|$)/gi
+const LOCAL_ENV_URL = /\$(?:env:)?COMFYUI_URL\b|%COMFYUI_URL%/i
+const LOCAL_HTTP_CMD = word("curl|iwr|irm|invoke-webrequest|invoke-restmethod")
+const BARE_DOMAIN = /(?:^|\s)[a-z0-9-]+\.(?:com|org|net|io|ai|dev|gov|edu|co|gg|app|xyz)(?:\/[^\s]*)?(?=\s|$)/i
+const NET_MSG = "It connects to the internet or another computer."
+
+// True only when a curl/iwr/irm command talks strictly to localhost / 127.0.0.1 / [::1] (never mixed with external URLs or domains).
+function loopbackOnlyHttp(text) {
+  if (!LOCAL_HTTP_CMD.test(text)) return false
+  const hasLoopback = LOOPBACK_URL.test(text) || LOCAL_ENV_URL.test(text)
+  LOOPBACK_URL.lastIndex = 0
+  if (!hasLoopback) return false
+  const withoutLoopback = text.replace(LOOPBACK_URL, " http-local ")
+  if (/https?:/i.test(withoutLoopback)) return false
+  const unquoted = withoutLoopback.replace(/'[^']*'|"[^"]*"/g, " ")
+  if (BARE_DOMAIN.test(unquoted)) return false
+  return true
+}
 const outside = (word, folder) => {
   const drive = word.match(/^\/([a-z])(\/.*)?$/i) // Git Bash writes C:\ as /c/
   const from = path.relative(folder, path.resolve(folder, drive ? `${drive[1]}:${drive[2] ?? "/"}` : word))
@@ -121,12 +139,21 @@ export function fixed({ action, command }, folder, project = folder) {
   if (outside(folder, project)) return "It is outside the project."
   if (/(^|[^\w-])(cd|sl|set-location|pushd|push-location)\s/i.test(at.command)) return "It changes the folder on the way."
   const text = at.command.replace(EXE, "$1")
-  const hit = FIXED.find(([, pattern]) => pattern.test(text))
+  const localHttp = loopbackOnlyHttp(text)
+  const textForFixed = localHttp ? text.replace(LOOPBACK_URL, " http-local ") : text
+  const hit = FIXED.find(([msg, pattern]) => {
+    if (localHttp && msg === NET_MSG) {
+      // Still block non-HTTP network tools (ssh, scp, gh, aws, etc.) and external protocols even if a loopback URL is also present.
+      const stripped = textForFixed.replace(LOCAL_HTTP_CMD, "$1echo")
+      return pattern.test(stripped)
+    }
+    return pattern.test(textForFixed)
+  })
   if (hit) return hit[0]
   const names = text.split(/[\s'"`|;&<>(),=]+/).filter(Boolean)
   if (names.some((n) => secret(n))) return "The file may hold passwords or keys."
   if (names.some((n) => /^([a-z]:|[\\/][\w.])/i.test(n) && !/^\/[a-z?]{1,2}$/i.test(n) && outside(n, project))) return "It is outside the project."
-  const strange = unknown(text)
+  const strange = unknown(localHttp ? textForFixed.replace(LOCAL_HTTP_CMD, "$1echo") : text)
   if (strange) return `${strange} is not in the list of known commands.`
   for (const part of text.replace(NOWHERE, " ").split(/[|;&\n]+/)) {
     const names = part.split(/[\s'"`<>(),=]+/).filter((n) => /[.\\/*?$]/.test(n) && !/^-/.test(n))

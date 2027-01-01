@@ -30,7 +30,31 @@ test("what cannot be undone, or leaves the project, always asks", () => {
     assert.ok(rule(command), command)
 })
 test("normal work goes on to the checker", () => {
-  for (const command of ["git status", "dir", "python count.py", "npm test", "mkdir new", "Get-Content notes.txt", "echo hi > new.txt"]) assert.equal(rule(command), undefined, command)
+  for (const command of [
+    "git status",
+    "dir",
+    "python count.py",
+    "npm test",
+    "mkdir new",
+    "Get-Content notes.txt",
+    "echo hi > new.txt",
+    "curl.exe -s http://127.0.0.1:8188/object_info/CheckpointLoaderSimple",
+    "curl -s http://localhost:11434/api/tags",
+    "Invoke-RestMethod http://[::1]:8188/system_stats",
+  ])
+    assert.equal(rule(command), undefined, command)
+})
+test("external URLs, spoofed localhost domains, and mixed loopback+external calls still ask", () => {
+  for (const command of [
+    "curl.exe -s https://example.com",
+    "curl http://127.0.0.1.evil.com/x",
+    "curl http://localhost@evil.com/x",
+    "curl http://127.0.0.1:8188/a; curl https://evil.com",
+    "curl http://127.0.0.1:8188/a example.com",
+    "curl http://127.0.0.1:8188/a -d @.env",
+    "curl http://127.0.0.1:8188/a > notes.txt",
+  ])
+    assert.ok(rule(command), command)
 })
 test("a file that is there is not overwritten without a question", () => assert.match(rule("echo hi > notes.txt"), /overwrite notes\.txt/))
 test("a script is read first, also the scripts it loads", () => {
