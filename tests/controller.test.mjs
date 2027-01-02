@@ -311,8 +311,8 @@ test("ComfyUI is opened the way the user does it, without the browser", async ()
     const { EXOSUIT_HOME: home, EXOSUIT_STARTED, MINE, OPENCODE_X } = process.env
     writeFileSync("opened.json", JSON.stringify({ options: process.argv.slice(2), EXOSUIT_STARTED, MINE, OPENCODE_X }))
     const { port, key } = JSON.parse(readFileSync(home + "/card.json", "utf8"))
-    const say = async () => (await fetch("http://127.0.0.1:" + port + "/card/here", { method: "POST", headers: { "x-exosuit": key }, body: JSON.stringify({ address: "http://127.0.0.1:9", started: true }) })).json()
-    await say()
+    const say = async () => (await fetch("http://127.0.0.1:" + port + "/card/here", { method: "POST", headers: { "x-exosuit": key }, body: JSON.stringify({ address: "http://127.0.0.1:9", started: true, run: process.pid }) })).json()
+    while (!(await say()).close) await new Promise((done) => setTimeout(done, 100)) // stays open until it is told to close. One that ends at once counts as closed
   `, "comfy/custom_nodes/exosuit/__init__.py": "# opencode-exosuit, an older one" })
   const place = path.join(folder, "comfy")
   const port = String(await freePort())
@@ -323,6 +323,8 @@ test("ComfyUI is opened the way the user does it, without the browser", async ()
   delete process.env.OPENCODE_X
   assert.deepEqual(JSON.parse(readFileSync(path.join(place, "opened.json"), "utf8")), { options: ["--lowvram", "--port", port, "--disable-auto-launch"], EXOSUIT_STARTED: "1", MINE: "1" })
   assert.equal(readFileSync(path.join(place, "custom_nodes", "exosuit", "home.txt"), "utf8"), process.env.EXOSUIT_HOME, "our file in it was renewed first")
+  const { comfyui } = await import("../src/engines/comfyui.js")
+  assert.deepEqual(await comfyui.close(), { closed: true }, "it ends when it is told to")
   await w.end()
 })
 

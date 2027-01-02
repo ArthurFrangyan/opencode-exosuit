@@ -48,7 +48,7 @@ test("external URLs, spoofed localhost domains, and mixed loopback+external call
   for (const command of [
     "curl.exe -s https://example.com",
     "curl http://127.0.0.1.evil.com/x",
-    "curl http://localhost@evil.com/x",
+    "curl http://localhost@evil.example/x",
     "curl http://127.0.0.1:8188/a; curl https://evil.com",
     "curl http://127.0.0.1:8188/a example.com",
     "curl http://127.0.0.1:8188/a -d @.env",
